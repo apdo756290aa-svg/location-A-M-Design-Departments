@@ -425,6 +425,7 @@
             <button class="pill-btn active" onclick="switchTab('orders-view', this)"><i class="fa-solid fa-receipt"></i> الفويسات والطلبات</button>
             <button class="pill-btn" onclick="switchTab('accounts-view', this)"><i class="fa-solid fa-user-plus"></i> الحسابات المضافة</button>
             <button class="pill-btn" onclick="switchTab('portfolio-view', this)"><i class="fa-solid fa-briefcase"></i> إدارة أعمالنا والفيديوهات</button>
+            <button class="pill-btn" onclick="switchTab('about-video-view', this)"><i class="fa-solid fa-video"></i> فيديو من نحن</button>
             <button class="pill-btn" onclick="switchTab('notifications-view', this)"><i class="fa-solid fa-bell"></i> قسم الإشعارات</button>
             <button class="pill-btn" onclick="switchTab('blocked-view', this)"><i class="fa-solid fa-ban"></i> البلوك</button>
             <button class="pill-btn" onclick="switchTab('age-verify-view', this)"><i class="fa-solid fa-id-card"></i> التأكد من العمر</button>
@@ -479,6 +480,34 @@
             </div>
 
             <div id="portfolio-list-container">جارٍ تحميل الأعمال والفيديوهات...</div>
+        </div>
+
+        <!-- NEW VIEW: ABOUT US VIDEO MANAGEMENT -->
+        <div id="about-video-view" class="tab-view">
+            <div class="section-bar">
+                <div class="section-title"><i class="fa-solid fa-video"></i> فيديو صفحة "من نحن" للزبائن</div>
+                <button class="btn-action-main" onclick="loadAboutVideo()"><i class="fa-solid fa-rotate-right"></i> تحديث</button>
+            </div>
+            
+            <div class="info-card">
+                <h3 style="color:var(--accent); margin-bottom:15px;"><i class="fa-solid fa-film"></i> إضافة أو تعديل الفيديو في صفحة "من نحن":</h3>
+                <div class="form-group">
+                    <label>عنوان الفيديو (اختياري):</label>
+                    <input type="text" id="about-video-title" placeholder="مثال: تعرف على فريق A&M Code">
+                </div>
+                <div class="form-group">
+                    <label>رابط الفيديو (يوتيوب أو رابط فيديو مباشر):</label>
+                    <input type="text" id="about-video-url" placeholder="https://www.youtube.com/watch?v=... أو رابط مباشر">
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button class="btn-action-main" style="flex:1; justify-content:center;" onclick="saveAboutVideo()"><i class="fa-solid fa-floppy-disk"></i> حفظ ونشر في صفحة من نحن</button>
+                    <button class="btn-card-action btn-delete" style="height:auto; padding:9px 18px;" onclick="deleteAboutVideo()"><i class="fa-solid fa-trash"></i> حذف الفيديو</button>
+                </div>
+            </div>
+
+            <div class="info-card" id="about-video-preview-box">
+                <div style="color:var(--text-muted); font-size:0.9rem;">جارٍ التحقق من الفيديو الحالي...</div>
+            </div>
         </div>
 
         <!-- VIEW 4: NOTIFICATIONS SYSTEM -->
@@ -602,6 +631,7 @@
             <li class="drawer-nav-item" onclick="switchTab('orders-view'); closeDrawer();"><i class="fa-solid fa-receipt"></i> فويسات والطلبات</li>
             <li class="drawer-nav-item" onclick="switchTab('accounts-view'); closeDrawer();"><i class="fa-solid fa-user-plus"></i> الحسابات المضافة</li>
             <li class="drawer-nav-item" onclick="switchTab('portfolio-view'); closeDrawer();"><i class="fa-solid fa-briefcase"></i> إدارة أعمالنا والفيديوهات</li>
+            <li class="drawer-nav-item" onclick="switchTab('about-video-view'); closeDrawer();"><i class="fa-solid fa-video"></i> فيديو من نحن</li>
             <li class="drawer-nav-item" onclick="switchTab('notifications-view'); closeDrawer();"><i class="fa-solid fa-bell"></i> قسم الإشعارات</li>
             <li class="drawer-nav-item" onclick="switchTab('blocked-view'); closeDrawer();"><i class="fa-solid fa-ban"></i> البلوك</li>
             <li class="drawer-nav-item" onclick="switchTab('age-verify-view'); closeDrawer();"><i class="fa-solid fa-id-card"></i> منظومة التأكد من العمر</li>
@@ -768,6 +798,7 @@
             if (viewId === 'orders-view') renderQueueOrders();
             if (viewId === 'accounts-view') renderAddedAccounts();
             if (viewId === 'portfolio-view') renderPortfolio();
+            if (viewId === 'about-video-view') loadAboutVideo();
             if (viewId === 'notifications-view') { renderNotificationsHistory(); loadAccountsForNotifications(); }
             if (viewId === 'blocked-view') renderBlockedUsers();
             if (viewId === 'services-view') renderServices();
@@ -776,6 +807,61 @@
         function escapeHtml(str) {
             if (!str) return '';
             return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        /* --- ABOUT US VIDEO MANAGEMENT --- */
+        async function loadAboutVideo() {
+            const previewBox = document.getElementById('about-video-preview-box');
+            previewBox.innerHTML = `<div style="color:var(--text-muted); font-size:0.9rem;">جارٍ الجلب من السحاب...</div>`;
+
+            let { data: videoUrlData } = await _supabase.from('settings').select('*').eq('key', 'about_video_url').single();
+            let { data: videoTitleData } = await _supabase.from('settings').select('*').eq('key', 'about_video_title').single();
+
+            const url = (videoUrlData && videoUrlData.value) ? videoUrlData.value : '';
+            const title = (videoTitleData && videoTitleData.value) ? videoTitleData.value : '';
+
+            document.getElementById('about-video-url').value = url;
+            document.getElementById('about-video-title').value = title;
+
+            if (!url) {
+                previewBox.innerHTML = `<div style="color:var(--text-muted); font-size:0.9rem;">⚪ لا يوجد فيديو منشور حالياً في صفحة "من نحن".</div>`;
+                return;
+            }
+
+            previewBox.innerHTML = `
+                <h4 style="color:var(--accent); margin-bottom:8px;"><i class="fa-solid fa-circle-check"></i> الفيديو المنشور حالياً في "من نحن":</h4>
+                ${title ? `<p style="font-weight:700; margin-bottom:6px; color:var(--text-main);">${escapeHtml(title)}</p>` : ''}
+                <a href="${escapeHtml(url)}" target="_blank" style="color:var(--accent-green); font-size:0.85rem; word-break:break-all; font-weight:700;">
+                    <i class="fa-solid fa-link"></i> ${escapeHtml(url)}
+                </a>
+            `;
+        }
+
+        async function saveAboutVideo() {
+            const url = document.getElementById('about-video-url').value.trim();
+            const title = document.getElementById('about-video-title').value.trim();
+
+            if (!url) {
+                alert('يرجى إدخال رابط الفيديو أولاً!');
+                return;
+            }
+
+            await _supabase.from('settings').upsert({ key: 'about_video_url', value: url });
+            await _supabase.from('settings').upsert({ key: 'about_video_title', value: title });
+            
+            alert('✅ تم حفظ ونشر الفيديو في صفحة "من نحن" للزبائن بنجاح!');
+            loadAboutVideo();
+        }
+
+        async function deleteAboutVideo() {
+            if (confirm('هل أنت متأكد من حذف الفيديو من صفحة "من نحن"؟')) {
+                await _supabase.from('settings').upsert({ key: 'about_video_url', value: '' });
+                await _supabase.from('settings').upsert({ key: 'about_video_title', value: '' });
+                document.getElementById('about-video-url').value = '';
+                document.getElementById('about-video-title').value = '';
+                alert('✅ تم حذف الفيديو من صفحة "من نحن".');
+                loadAboutVideo();
+            }
         }
 
         // Fetch Orders from Supabase with safe event listener for WhatsApp
