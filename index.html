@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A&M Code | لوحة التحكم السحابية الآمنة (نخبة التطوير)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Supabase JS Client Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --bg-base: #030305;
+            --surface: #0a0a0f;
+            --surface-hover: #13131c;
+            --primary: #990033;
+            --primary-glow: rgba(153, 0, 51, 0.45);
+            --accent: #d4af37;
+            --accent-glow: rgba(212, 175, 55, 0.35);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: rgba(212, 175, 55, 0.2);
+            --glass: rgba(14, 14, 20, 0.88);
+            --accent-orange: #f97316;
+            --accent-green: #10b981;
+            --bright-red: #ff3366;
+        }
+
+        body.light-mode {
+            --bg-base: #f0f2f5;
+            --surface: #ffffff;
+            --surface-hover: #f1f5f9;
+            --primary: #990033;
+            --primary-glow: rgba(153, 0, 51, 0.2);
+            --accent: #b8860b;
+            --accent-glow: rgba(184, 134, 11, 0.2);
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: rgba(153, 0, 51, 0.15);
+            --glass: rgba(255, 255, 255, 0.9);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Cairo', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        }
+
+        body {
+            background: radial-gradient(circle at 15% 15%, rgba(153, 0, 51, 0.15) 0%, transparent 40%),
+                        radial-gradient(circle at 85% 85%, rgba(212, 175, 55, 0.12) 0%, transparent 45%),
+                        linear-gradient(135deg, #030305 0%, #08050c 50%, #030305 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding-bottom: 60px;
+            overflow-x: hidden;
+        }
+
+        body.light-mode {
+            background: radial-gradient(circle at 15% 15%, rgba(153, 0, 51, 0.08) 0%, transparent 40%),
+                        radial-gradient(circle at 85% 85%, rgba(184, 134, 11, 0.08) 0%, transparent 45%),
+                        linear-gradient(135deg, #f0f2f5 0%, #e2e8f0 50%, #f0f2f5 100%);
+        }
+
+        #binary-canvas {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 0; opacity: 0.12; pointer-events: none;
+        }
+
+        /* Supabase Auth Modal Overlay */
+        .auth-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(3, 3, 5, 0.96);
+            backdrop-filter: blur(20px);
+            z-index: 99999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .auth-card {
+            background: var(--surface);
+            border: 2px solid var(--accent);
+            box-shadow: 0 0 40px var(--accent-glow);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .auth-card h2 {
+            color: var(--accent);
+            font-weight: 800;
+            margin-bottom: 10px;
+            font-size: 1.4rem;
+        }
+
+        .auth-card p {
+            color: var(--text-muted);
+            font-size: 0.88rem;
+            margin-bottom: 20px;
+        }
+
+        .auth-input {
+            width: 100%;
+            padding: 12px;
+            background: var(--bg-base);
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-main);
+            text-align: right;
+            font-size: 1rem;
+            outline: none;
+            margin-bottom: 15px;
+        }
+
+        .auth-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 15px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Top Navbar */
+        .top-navbar {
+            background: var(--glass);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-icon {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border: 1.5px solid var(--accent);
+            color: #fff;
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem;
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .brand-title { font-weight: 900; font-size: 1.05rem; color: var(--text-main); }
+        .brand-sub { font-size: 0.75rem; color: var(--accent); }
+
+        .btn-logout {
+            background: rgba(153, 0, 51, 0.2);
+            border: 1.5px solid var(--primary);
+            color: var(--bright-red);
+            padding: 8px 14px; border-radius: 12px;
+            cursor: pointer; font-weight: 700; font-size: 0.82rem;
+            display: flex; align-items: center; gap: 6px;
+            transition: 0.3s;
+        }
+        .btn-logout:hover { background: var(--primary); color: #fff; }
+
+        .btn-nav-icon {
+            background: var(--surface);
+            border: 1.5px solid var(--border);
+            color: var(--text-main);
+            width: 38px; height: 38px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+        }
+
+        /* Status Control Banner */
+        .status-control-banner {
+            background: linear-gradient(145deg, var(--surface), rgba(212,175,55,0.03));
+            border: 1.5px solid var(--border);
+            border-radius: 18px;
+            padding: 18px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .status-select {
+            background: var(--bg-base);
+            border: 1.5px solid var(--border);
+            color: var(--text-main);
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-weight: 700;
+            outline: none;
+            font-size: 0.9rem;
+        }
+
+        /* Navigation Pills Bar */
+        .pills-bar {
+            display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 25px;
+        }
+        .pills-bar::-webkit-scrollbar { height: 4px; }
+        .pills-bar::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 2px; }
+
+        .pill-btn {
+            background: var(--surface); border: 1.5px solid var(--border);
+            color: var(--text-muted); padding: 9px 16px; border-radius: 50px;
+            font-size: 0.85rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+            display: flex; align-items: center; gap: 8px; transition: 0.2s;
+        }
+        .pill-btn.active, .pill-btn:hover {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: #fff; border-color: var(--accent);
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .tab-view { display: none; }
+        .tab-view.active { display: block; animation: fadeIn 0.3s ease; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-bar {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;
+        }
+        .section-title {
+            font-size: 1.15rem; font-weight: 900; display: flex; align-items: center; gap: 10px; color: var(--accent);
+        }
+        
+        .btn-action-main {
+            background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff; border: 1.5px solid var(--accent);
+            padding: 9px 18px; border-radius: 12px; font-weight: 800; font-size: 0.88rem; cursor: pointer;
+            box-shadow: 0 4px 15px var(--accent-glow); transition: 0.2s;
+        }
+        .btn-action-main:active { transform: scale(0.95); }
+
+        /* Cards Style */
+        .order-card, .account-card, .portfolio-card, .info-card {
+            background: linear-gradient(145deg, var(--surface), rgba(153, 0, 51, 0.04));
+            border: 1.5px solid var(--border);
+            border-radius: 20px; padding: 20px; margin-bottom: 18px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        .order-card.first-in-queue {
+            border-color: var(--accent);
+            box-shadow: 0 0 25px var(--accent-glow);
+            background: linear-gradient(145deg, var(--surface), rgba(212, 175, 55, 0.08));
+        }
+
+        .card-top {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;
+        }
+        .queue-badge {
+            background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), rgba(153, 0, 51, 0.2));
+            border: 1px solid var(--accent);
+            color: var(--accent); font-weight: 900; padding: 5px 14px; border-radius: 50px; font-size: 0.82rem;
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+        .queue-badge.priority-1 {
+            background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff;
+        }
+
+        .status-badge {
+            padding: 5px 12px; border-radius: 8px; font-size: 0.78rem; font-weight: 800;
+        }
+        .status-pending { background: rgba(249, 115, 22, 0.2); color: var(--accent-orange); border: 1px solid rgba(249, 115, 22, 0.4); }
+        .status-working { background: rgba(212, 175, 55, 0.2); color: var(--accent); border: 1.5px solid var(--accent); }
+        .status-accepted { background: rgba(16, 185, 129, 0.2); color: var(--accent-green); border: 1px solid rgba(16, 185, 129, 0.4); }
+        .status-rejected { background: rgba(255, 51, 102, 0.2); color: var(--bright-red); border: 1px solid rgba(255, 51, 102, 0.4); }
+        .status-blocked { background: rgba(0, 0, 0, 0.7); color: #ff3333; border: 1px solid #ff3333; }
+
+        .client-header-flex {
+            display: flex; align-items: center; gap: 14px; margin-bottom: 14px;
+        }
+        .client-avatar {
+            width: 52px; height: 52px; border-radius: 50%;
+            border: 2px solid var(--accent); object-fit: cover; background: var(--bg-base);
+        }
+        .client-info { color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; }
+        .client-info strong { color: var(--text-main); }
+
+        .order-details-box {
+            background: var(--bg-base); border: 1.5px solid var(--border);
+            border-radius: 12px; padding: 14px; margin-bottom: 14px; font-size: 0.88rem; color: #e2e8f0;
+        }
+
+        .attachments-box {
+            background: rgba(0,0,0,0.3); border: 1.5px dashed var(--border);
+            border-radius: 12px; padding: 12px; margin-bottom: 15px;
+        }
+        .attachments-title { font-size: 0.82rem; color: var(--accent); font-weight: 800; margin-bottom: 8px; }
+        .audio-player { width: 100%; height: 38px; margin-bottom: 8px; border-radius: 8px; }
+        .attached-img { max-width: 110px; max-height: 110px; border-radius: 10px; border: 1.5px solid var(--accent); object-fit: cover; cursor: pointer; }
+
+        .card-bottom {
+            display: flex; justify-content: space-between; align-items: center;
+            border-top: 1px solid var(--border); padding-top: 14px; flex-wrap: wrap; gap: 10px;
+        }
+        .action-btns-group { display: flex; gap: 6px; flex-wrap: wrap; }
+
+        .btn-card-action {
+            height: 36px; border-radius: 10px; border: 1.5px solid var(--border); cursor: pointer;
+            font-weight: 800; font-size: 0.82rem; padding: 0 12px; display: flex; align-items: center; gap: 6px;
+            transition: 0.2s; background: var(--surface); color: var(--text-main);
+        }
+        .btn-card-action:hover { border-color: var(--accent); }
+        .btn-card-action:active { transform: scale(0.95); }
+        
+        .btn-delete { background: rgba(255, 51, 102, 0.15); color: var(--bright-red); border-color: var(--bright-red); }
+        .btn-working { background: rgba(212, 175, 55, 0.15); color: var(--accent); border-color: var(--accent); }
+        .btn-accept { background: rgba(16, 185, 129, 0.15); color: var(--accent-green); border-color: var(--accent-green); }
+        .btn-reject { background: rgba(255, 51, 102, 0.15); color: var(--bright-red); border-color: var(--bright-red); }
+        .btn-block { background: rgba(0, 0, 0, 0.6); color: #ff4444; border: 1px solid #ff4444; }
+        
+        .btn-wa-a { background: rgba(37, 211, 102, 0.15); color: #25d366; border: 1.5px solid rgba(37, 211, 102, 0.4); }
+        .btn-wa-m { background: rgba(37, 211, 102, 0.15); color: #25d366; border: 1.5px solid rgba(37, 211, 102, 0.4); }
+
+        .form-group { margin-bottom: 15px; text-align: right; }
+        .form-group label { display: block; margin-bottom: 6px; font-size: 0.9rem; font-weight: 700; color: var(--text-main); }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 12px 15px; background: var(--bg-base);
+            border: 1.5px solid var(--border); border-radius: 12px; color: var(--text-main); outline: none; font-size: 0.95rem;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            border-color: var(--accent); box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        /* Drawer Overlay */
+        .drawer-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8); backdrop-filter: blur(10px); z-index: 1000; display: none;
+        }
+        .drawer-overlay.active { display: block; }
+        
+        .drawer-menu {
+            position: fixed; top: 0; right: -320px; width: 300px; height: 100%;
+            background: var(--surface); border-left: 1.5px solid var(--border);
+            z-index: 1001; padding: 25px; transition: 0.3s ease; display: flex; flex-direction: column;
+        }
+        .drawer-menu.active { right: 0; }
+        
+        .drawer-nav-list { list-style: none; display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+        .drawer-nav-item {
+            background: var(--bg-base); border: 1.5px solid var(--border);
+            padding: 12px 15px; border-radius: 12px; cursor: pointer; font-weight: 800; font-size: 0.9rem;
+            display: flex; align-items: center; gap: 10px; color: var(--text-main);
+        }
+        .drawer-nav-item:hover { background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff; border-color: var(--accent); }
+    </style>
+</head>
+<body>
+
+    <canvas id="binary-canvas"></canvas>
+
+    <!-- Supabase Auth Login Modal -->
+    <div id="auth-modal" class="auth-overlay">
+        <div class="auth-card">
+            <div style="font-size: 2.8rem; color: var(--accent); margin-bottom: 15px; text-shadow: 0 0 20px var(--accent-glow);">
+                <i class="fa-solid fa-user-shield"></i>
+            </div>
+            <h2>دخول الأدمن الآمن</h2>
+            <p>أدخل الإيميل وباسورد الأدمن المعتمدين لنخبة التطوير</p>
+            <input type="email" id="admin-email" class="auth-input" placeholder="admin@amcode.com">
+            <input type="password" id="admin-password" class="auth-input" placeholder="كلمة المرور">
+            <button class="btn-action-main" style="width: 100%; padding: 14px; font-size: 1rem;" onclick="loginAdmin()">تسجيل الدخول الآمن</button>
+            <p id="pass-error" style="color: var(--bright-red); font-size: 0.85rem; margin-top: 12px; display: none; font-weight: 700;"></p>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Top Navbar -->
+        <div class="top-navbar">
+            <div class="nav-brand">
+                <div class="brand-icon"><i class="fa-solid fa-sliders"></i></div>
+                <div>
+                    <div class="brand-title">إدارة A&M Code الفورية الآمنة</div>
+                    <div class="brand-sub">إشراف النخبة: محمود وعبد الرحمن 🚀</div>
+                </div>
+            </div>
+            <div style="display:flex; gap:10px; align-items:center;">
+                <button class="icon-btn-modern" onclick="toggleTheme()" title="تبديل الإضاءة" style="background:var(--surface); border:1.5px solid var(--border); color:var(--text-main); width:38px; height:38px; border-radius:12px; display:flex; align-items:center; justify-content:center; cursor:pointer;"><i class="fa-solid fa-moon" id="theme-icon"></i></button>
+                <button class="btn-logout" onclick="logoutAdmin()"><i class="fa-solid fa-right-from-bracket"></i> خروج</button>
+                <button class="btn-nav-icon" id="open-drawer-btn"><i class="fa-solid fa-bars"></i></button>
+            </div>
+        </div>
+
+        <!-- Status Control Banner -->
+        <div class="status-control-banner">
+            <div>
+                <strong style="color:var(--accent);"><i class="fa-solid fa-clock"></i> حالة استقبال الطلبات للزبائن:</strong>
+                <div style="font-size:0.82rem; color:var(--text-muted);">التعديل يتم حفظه سحابياً ويظهر في الموقع للزبائن فوراً</div>
+            </div>
+            <select id="global-system-status" class="status-select" onchange="updateGlobalStatus()">
+                <option value="open">🟢 الطلبات مفتوحة واستقبال عادي</option>
+                <option value="delayed">🟡 الموقع يأخذ وقتاً أكثر (تأخير مؤقت)</option>
+                <option value="closed">🔴 وقف الطلبات مؤقتاً</option>
+            </select>
+        </div>
+
+        <!-- Navigation Pills Bar -->
+        <div class="pills-bar">
+            <button class="pill-btn active" onclick="switchTab('orders-view', this)"><i class="fa-solid fa-receipt"></i> الفويسات والطلبات</button>
+            <button class="pill-btn" onclick="switchTab('accounts-view', this)"><i class="fa-solid fa-user-plus"></i> الحسابات المضافة</button>
+            <button class="pill-btn" onclick="switchTab('portfolio-view', this)"><i class="fa-solid fa-briefcase"></i> إدارة أعمالنا والفيديوهات</button>
+            <button class="pill-btn" onclick="switchTab('about-video-view', this)"><i class="fa-solid fa-video"></i> فيديو من نحن</button>
+            <button class="pill-btn" onclick="switchTab('notifications-view', this)"><i class="fa-solid fa-bell"></i> قسم الإشعارات</button>
+            <button class="pill-btn" onclick="switchTab('blocked-view', this)"><i class="fa-solid fa-ban"></i> البلوك</button>
+            <button class="pill-btn" onclick="switchTab('age-verify-view', this)"><i class="fa-solid fa-id-card"></i> التأكد من العمر</button>
+            <button class="pill-btn" onclick="switchTab('services-view', this)"><i class="fa-solid fa-list-check"></i> الخدمات</button>
+            <button class="pill-btn" onclick="switchTab('settings-view', this)"><i class="fa-solid fa-gear"></i> الإعدادات</button>
+        </div>
+
+        <!-- VIEW 1: ORDERS & VOICE NOTES -->
+        <div id="orders-view" class="tab-view active">
+            <div class="section-bar">
+                <div class="section-title"><i class="fa-solid fa-microphone-lines"></i> طلبات الفويسات والصور بالدور (Supabase)</div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button class="btn-card-action" id="toggle-completed-btn" onclick="toggleCompleted()"><i class="fa-solid fa-eye"></i> عرض المنجزة</button>
+                    <button class="btn-action-main" onclick="renderQueueOrders()"><i class="fa-solid fa-rotate-right"></i> تحديث</button>
+                </div>
+            </div>
+            <div id="queue-container">جارٍ تحميل الطلبات من السحاب...</div>
+        </div>
+
+        <!-- VIEW 2: ADDED ACCOUNTS -->
+        <div id="accounts-view" class="tab-view">
+            <div class="section-bar">
+                <div class="section-title"><i class="fa-solid fa-users-viewfinder"></i> سجل الحسابات المضافة للزبائن</div>
+                <button class="btn-action-main" onclick="renderAddedAccounts()"><i class="fa-solid fa-rotate-right"></i> تحديث</button>
+            </div>
+            <div id="accounts-container">جارٍ تحميل الحسابات...</div>
+        </div>
+
+        <!-- VIEW 3: PORTFOLIO & VIDEOS MANAGEMENT -->
+        <div id="portfolio-view" class="tab-view">
+            <div class="section-bar">
+                <div class="section-title"><i class="fa-solid fa-briefcase"></i> إدارة قسم "أعمالنا" (صور وفيديوهات المعاينة)</div>
+                <button class="btn-action-main" onclick="renderPortfolio()"><i class="fa-solid fa-rotate-right"></i> تحديث</button>
+            </div>
+            
+            <div class="info-card">
+                <h3 style="color:var(--accent); margin-bottom:15px;"><i class="fa-solid fa-plus-circle"></i> إضافة موقع أو فيديو جديد في "أعمالنا":</h3>
+                <div class="form-group">
+                    <label>عنوان المشروع / الموقع:</label>
+                    <input type="text" id="port-title" placeholder="مثال: منيو مطعم البرجر أو معاينة فيديو">
+                </div>
+                <div class="form-group">
+                    <label>وصف مختصر للمشروع:</label>
+                    <input type="text" id="port-desc" placeholder="مثال: نظام طلبات تفاعلي مباشر">
+                </div>
+                <div class="form-group">
+                    <label>رابط الموقع أو رابط الفيديو (يوتيوب / رابط مباشر):</label>
+                    <input type="text" id="port-link" placeholder="https://youtube.com/... أو رابط المعاينة">
+                </div>
+                <div class="form-group">
+                    <label>صورة غلاف العمل (اختياري):</label>
+                    <input type="file" id="port-img-file" accept="image/*" style="padding: 8px;">
+                </div>
+                <button class="btn-action-main" style="width:100%; justify-content:center;" onclick="addPortfolioProject()"><i class="fa-solid fa-plus"></i> نشر في قسم أعمالنا</button>
+            </div>
+
+            <div id="portfolio-list-container">جارٍ تحميل الأعمال والفيديوهات...</div>
+        </div>
+
+        <!-- NEW VIEW: ABOUT US VIDEO MANAGEMENT -->
+        <div id="about-video-view" class="tab-view">
+            <div class="section-bar">
+                <div class="section-title"><i class="fa-solid fa-video"></i> فيديوهات صفحة "من نحن" للزبائن</div>
+                <button class="btn-action-main" onclick="loadAboutVideo()"><i class="fa-solid fa-rotate-right"></i> تحديث</button>
+            </div>
+            
+            <div class="info-card">
+                <h3 style="color:var(--accent); margin-bottom:15px;"><i class="fa-solid fa-film"></i> إضافة فيديو جديد (تقدر تضيف أكتر من واحد):</h3>
+                <div class="form-group">
+                    <label>عنوان الفيديو (هيظهر للزبون فوق الرابط):</label>
+                    <input type="text" id="about-video-title" placeholder="مثال: تعرف على فريق A&M Code">
+                </div>
+                <div class="form-group">
+                    <label>رابط الفيديو (يوتيوب / تيك توك / فيسبوك / أي رابط):</label>
+                    <input type="text" id="about-video-url" placeholder="https://...">
+                </div>
+                <button class="btn-action-main" style="width:100%; justify-content:center;" onclick="addAboutVideo()"><i class="fa-solid fa-plus"></i> إضافة ونشر في صفحة من نحن</button>
+            </div>
+
+            <div class="section-bar" style="margin-top:10px;">
+                <div class="section-title"><i class="fa-solid fa-list"></i> الفيديوهات المنشورة حالياً</div>
+            </div>
+            <div id="about-video-preview-box">
+                <div style="color:var(--text-muted); font-size:0.9rem;">جارٍ التحقق من الفيديوهات...</div>
+            </div>
+        </div>
+
+        <!-- VIEW 4: NOTIFICATIONS SYSTEM -->
+        <div id="notifications-view" class="tab-view">
+            <div class="section-bar">
+                <div class="section-title"><i class="fa-solid fa-bell"></i> قسم الإشعارات الإدارية</div>
+            </div>
+
+            <div class="info-card">
+                <h3 style="color:var(--accent); margin-bottom:15px;"><i class="fa-solid fa-paper-plane"></i> إرسال إشعار جديد للعملاء:</h3>
+                <div class="form-group">
+                    <label>نوع الإشعار:</label>
+                    <select id="notif-target-type" onchange="toggleAccountSelection()">
+                        <option value="all">📢 إشعار عام لجميع الحسابات</option>
+                        <option value="single">🎯 إشعار مخصص لحساب معين</option>
+                    </select>
+                </div>
+                
+                <div class="form-group" id="account-select-group" style="display:none;">
+                    <label>اختر الحساب المستهدف:</label>
+                    <select id="notif-target-account">
+                        <option value="">جارٍ تحميل الحسابات...</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>عنوان الإشعار:</label>
+                    <input type="text" id="notif-title" placeholder="مثال: تم إنجاز طلبك بنجاح! 🎉">
+                </div>
+
+                <div class="form-group">
+                    <label>نص الإشعار:</label>
+                    <textarea id="notif-body" rows="3" placeholder="اكتب الرسالة التفصيلية للعميل هنا..."></textarea>
+                </div>
+
+                <button class="btn-action-main" style="width:100%; justify-content:center;" onclick="sendNotification()"><i class="fa-solid fa-paper-plane"></i> إرسال الإشعار الآن</button>
+            </div>
+
+            <div class="section-bar" style="margin-top:25px;">
+                <div class="section-title"><i class="fa-solid fa-clock-rotate-left"></i> سجل الإشعارات المرسلة</div>
+            </div>
+            <div id="notifications-history-container">جارٍ تحميل سجل الإشعارات...</div>
+        </div>
+
+        <!-- VIEW 5: BLOCKED USERS -->
+        <div id="blocked-view" class="tab-view">
+            <div class="section-bar">
+                <div class="section-title"><i class="fa-solid fa-ban"></i> قائمة العملاء المحظورين (بلوك)</div>
+            </div>
+            <div class="info-card" id="blocked-list-box">
+                <p style="color:var(--text-muted); font-size:0.9rem;">لا توجد أرقام محظورة حالياً.</p>
+            </div>
+        </div>
+
+        <!-- VIEW 6: AGE VERIFICATION SYSTEM -->
+        <div id="age-verify-view" class="tab-view">
+            <div class="section-bar">
+                <div class="section-title"><i class="fa-solid fa-shield-check"></i> منظومة التأكد من العمر والأمان</div>
+            </div>
+            <div class="info-card">
+                <h3 style="color:var(--accent); margin-bottom:15px;">حالة منظومة فحص سن العملاء (16+):</h3>
+                <div class="form-group">
+                    <label>تفعيل شرط الحد الأدنى للعمر:</label>
+                    <select id="age-limit-status" onchange="saveAgeSetting()">
+                        <option value="active">مفعل (16 سنة فأكثر)</option>
+                        <option value="strict">متشدد (إرفاق إثبات هوية عند الطلب)</option>
+                        <option value="off">معطل مؤقتاً</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 7: SERVICES -->
+        <div id="services-view" class="tab-view">
+            <div class="section-bar">
+                <div class="section-title"><i class="fa-solid fa-laptop-code"></i> إدارة قائمة الخدمات</div>
+            </div>
+            <div class="info-card">
+                <h3 style="color:var(--accent); margin-bottom:15px;"><i class="fa-solid fa-circle-plus"></i> إضافة خدمة برمجية جديدة (تُحفظ سحابياً):</h3>
+                <div class="form-group">
+                    <label>اسم الخدمة:</label>
+                    <input type="text" id="new-service-name" placeholder="مثال: تطبيق موبايل / متجر">
+                </div>
+                <div class="form-group">
+                    <label>السعر التقديري:</label>
+                    <input type="text" id="new-service-price" placeholder="مثال: 1500 جنيه">
+                </div>
+                <button class="btn-action-main" style="width:100%; justify-content:center;" onclick="addService()"><i class="fa-solid fa-plus"></i> إضافة وتحديث سحابي</button>
+            </div>
+            <div id="services-list-box">جارٍ تحميل الخدمات...</div>
+        </div>
+
+        <!-- VIEW 8: SETTINGS -->
+        <div id="settings-view" class="tab-view">
+            <div class="section-bar">
+                <div class="section-title"><i class="fa-solid fa-sliders"></i> إعدادات الأرقام والتواصل</div>
+            </div>
+            <div class="info-card">
+                <div class="form-group">
+                    <label>رقم عبد الرحمن (واتساب):</label>
+                    <input type="text" id="setting-p1" value="201148041323">
+                </div>
+                <div class="form-group">
+                    <label>رقم محمود (واتساب):</label>
+                    <input type="text" id="setting-p2" value="201279364446">
+                </div>
+                <button class="btn-action-main" style="width:100%; justify-content:center;" onclick="saveSettings()"><i class="fa-solid fa-floppy-disk"></i> حفظ الأرقام</button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Slide Drawer -->
+    <div class="drawer-overlay" id="drawer-overlay"></div>
+    <div class="drawer-menu" id="drawer-menu">
+        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px;">
+            <div style="font-weight:900; color:var(--accent);"><i class="fa-solid fa-compass"></i> الأقسام السريعة</div>
+            <button class="btn-nav-icon" id="close-drawer-btn"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <ul class="drawer-nav-list">
+            <li class="drawer-nav-item" onclick="switchTab('orders-view'); closeDrawer();"><i class="fa-solid fa-receipt"></i> فويسات والطلبات</li>
+            <li class="drawer-nav-item" onclick="switchTab('accounts-view'); closeDrawer();"><i class="fa-solid fa-user-plus"></i> الحسابات المضافة</li>
+            <li class="drawer-nav-item" onclick="switchTab('portfolio-view'); closeDrawer();"><i class="fa-solid fa-briefcase"></i> إدارة أعمالنا والفيديوهات</li>
+            <li class="drawer-nav-item" onclick="switchTab('about-video-view'); closeDrawer();"><i class="fa-solid fa-video"></i> فيديو من نحن</li>
+            <li class="drawer-nav-item" onclick="switchTab('notifications-view'); closeDrawer();"><i class="fa-solid fa-bell"></i> قسم الإشعارات</li>
+            <li class="drawer-nav-item" onclick="switchTab('blocked-view'); closeDrawer();"><i class="fa-solid fa-ban"></i> البلوك</li>
+            <li class="drawer-nav-item" onclick="switchTab('age-verify-view'); closeDrawer();"><i class="fa-solid fa-id-card"></i> منظومة التأكد من العمر</li>
+            <li class="drawer-nav-item" onclick="switchTab('services-view'); closeDrawer();"><i class="fa-solid fa-list-check"></i> إدارة الخدمات</li>
+            <li class="drawer-nav-item" onclick="switchTab('settings-view'); closeDrawer();"><i class="fa-solid fa-gear"></i> الإعدادات العامة</li>
+        </ul>
+    </div>
+
+    <script>
+        // Supabase Client Initialization
+        const SUPABASE_URL = 'https://qmvnobnkzdqgasollkzv.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_AETlvXHTGMEtQPQCQOhEKQ_Bn7tJX0K';
+        const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        // Security Check: Verify if email exists in `admins` table
+        async function verifyAdminAndProceed(email) {
+            let { data: adminCheck, error } = await _supabase
+                .from('admins')
+                .select('*')
+                .eq('email', email)
+                .single();
+
+            if (error || !adminCheck) {
+                await _supabase.auth.signOut();
+                document.getElementById('auth-modal').style.display = 'flex';
+                const err = document.getElementById('pass-error');
+                err.innerText = "⛔ عذراً، هذا الحساب ليس مسجلاً كأدمن في جدول الأدمن!";
+                err.style.display = 'block';
+                return false;
+            }
+            return true;
+        }
+
+        // Forced Check Session on Load
+        async function checkInitialAuth() {
+            const { data: { session } } = await _supabase.auth.getSession();
+            const authModal = document.getElementById('auth-modal');
+            if (session && session.user) {
+                const isAdmin = await verifyAdminAndProceed(session.user.email);
+                if (isAdmin) {
+                    authModal.style.display = 'none';
+                    loadSystemSettings();
+                    renderQueueOrders();
+                    loadAccountsForNotifications();
+                    renderServices();
+                }
+            } else {
+                authModal.style.display = 'flex';
+            }
+        }
+        checkInitialAuth();
+
+        // Login using Supabase Auth + Admin Table Verification
+        async function loginAdmin() {
+            const email = document.getElementById('admin-email').value.trim();
+            const password = document.getElementById('admin-password').value.trim();
+            const errorMsg = document.getElementById('pass-error');
+
+            if(!email || !password) {
+                errorMsg.innerText = "يرجى إدخال البريد وكلمة المرور!";
+                errorMsg.style.display = 'block';
+                return;
+            }
+
+            const { data, error } = await _supabase.auth.signInWithPassword({ email, password });
+
+            if (error || !data.session) {
+                errorMsg.innerText = "خطأ في البريد أو كلمة المرور!";
+                errorMsg.style.display = 'block';
+            } else {
+                const isAdmin = await verifyAdminAndProceed(email);
+                if (isAdmin) {
+                    document.getElementById('auth-modal').style.display = 'none';
+                    loadSystemSettings();
+                    renderQueueOrders();
+                    loadAccountsForNotifications();
+                    renderServices();
+                }
+            }
+        }
+
+        // Logout Function
+        async function logoutAdmin() {
+            await _supabase.auth.signOut();
+            location.reload();
+        }
+
+        document.getElementById('admin-password').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') loginAdmin();
+        });
+
+        let phone1 = localStorage.getItem('p1') || "201148041323";
+        let phone2 = localStorage.getItem('p2') || "201279364446";
+
+        /* دالة حفظ الإعدادات: تحدّث السطر لو موجود وتضيفه لو مش موجود (بدون ما يتطلب unique على key) */
+        async function saveSetting(key, value) {
+            const { data, error } = await _supabase.from('settings').update({ value }).eq('key', key).select();
+            if (error) throw error;
+            if (!data || data.length === 0) {
+                const { error: insErr } = await _supabase.from('settings').insert([{ key, value }]);
+                if (insErr) throw insErr;
+            }
+        }
+
+        async function loadSystemSettings() {
+            let { data } = await _supabase.from('settings').select('*').eq('key', 'system_status').single();
+            if(data && data.value) {
+                document.getElementById('global-system-status').value = data.value;
+            }
+            
+            let { data: ageData } = await _supabase.from('settings').select('*').eq('key', 'age_mode').single();
+            if(ageData && ageData.value) {
+                document.getElementById('age-limit-status').value = ageData.value;
+            }
+        }
+
+        async function updateGlobalStatus() {
+            const val = document.getElementById('global-system-status').value;
+            try {
+                await saveSetting('system_status', val);
+                alert('✅ تم تحديث حالة استقبال الطلبات سحابياً!');
+            } catch (e) {
+                alert('❌ فشل الحفظ: ' + (e.message || e));
+            }
+        }
+
+        async function saveAgeSetting() {
+            const val = document.getElementById('age-limit-status').value;
+            try {
+                await saveSetting('age_mode', val);
+                alert('✅ تم تحديث إعدادات سن العملاء سحابياً!');
+            } catch (e) {
+                alert('❌ فشل الحفظ: ' + (e.message || e));
+            }
+        }
+
+        function toggleTheme() {
+            const body = document.body;
+            const icon = document.getElementById('theme-icon');
+            body.classList.toggle('light-mode');
+            icon.className = body.classList.contains('light-mode') ? "fa-solid fa-sun" : "fa-solid fa-moon";
+        }
+
+        // Canvas Background Effect
+        const canvas = document.getElementById('binary-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const chars = '01';
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+
+        function drawBinary() {
+            ctx.fillStyle = 'rgba(3, 3, 5, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#d4af37';
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = chars.charAt(Math.floor(Math.random() * chars.length));
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+        setInterval(drawBinary, 33);
+
+        // Switch View Tab Function
+        function switchTab(viewId, btn = null) {
+            document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+
+            if (btn) {
+                document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            }
+
+            if (viewId === 'orders-view') renderQueueOrders();
+            if (viewId === 'accounts-view') renderAddedAccounts();
+            if (viewId === 'portfolio-view') renderPortfolio();
+            if (viewId === 'about-video-view') loadAboutVideo();
+            if (viewId === 'notifications-view') { renderNotificationsHistory(); loadAccountsForNotifications(); }
+            if (viewId === 'blocked-view') renderBlockedUsers();
+            if (viewId === 'services-view') renderServices();
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
+
+        /* --- ABOUT US VIDEOS MANAGEMENT (أكتر من فيديو) --- */
+        async function fetchAboutVideos() {
+            const { data } = await _supabase.from('settings').select('key, value').in('key', ['about_videos', 'about_video_url', 'about_video_title']);
+            const m = {};
+            (data || []).forEach(r => m[r.key] = r.value);
+            let list = [];
+            try { list = JSON.parse(m.about_videos || '[]'); } catch (e) { list = []; }
+            if (!Array.isArray(list)) list = [];
+            if (m.about_videos === undefined && m.about_video_url) list = [{ title: m.about_video_title || '', url: m.about_video_url }];
+            return list;
+        }
+
+        async function loadAboutVideo() {
+            const box = document.getElementById('about-video-preview-box');
+            box.innerHTML = `<div style="color:var(--text-muted); font-size:0.9rem;">جارٍ الجلب من السحاب...</div>`;
+            const list = await fetchAboutVideos();
+            if (!list.length) {
+                box.innerHTML = `<div class="info-card" style="color:var(--text-muted); font-size:0.9rem;">⚪ لا توجد فيديوهات منشورة حالياً في صفحة "من نحن".</div>`;
+                return;
+            }
+            box.innerHTML = list.map((v, i) => `
+                <div class="info-card" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+                    <div style="flex:1; min-width:200px;">
+                        <div style="font-weight:900; margin-bottom:4px;">${escapeHtml(v.title || 'بدون عنوان')}</div>
+                        <a href="${escapeHtml(v.url)}" target="_blank" style="color:var(--accent-green); font-size:0.82rem; word-break:break-all; font-weight:700;"><i class="fa-solid fa-link"></i> ${escapeHtml(v.url)}</a>
+                    </div>
+                    <button class="btn-card-action btn-delete" onclick="deleteAboutVideoAt(${i})"><i class="fa-solid fa-trash"></i> حذف</button>
+                </div>
+            `).join('');
+        }
+
+        async function addAboutVideo() {
+            const url = document.getElementById('about-video-url').value.trim();
+            const title = document.getElementById('about-video-title').value.trim();
+            if (!url) { alert('يرجى إدخال رابط الفيديو أولاً!'); return; }
+            if (!/^https?:\/\//i.test(url)) { alert('الرابط لازم يبدأ بـ https://'); return; }
+            try {
+                const list = await fetchAboutVideos();
+                list.push({ title, url });
+                await saveSetting('about_videos', JSON.stringify(list));
+                document.getElementById('about-video-url').value = '';
+                document.getElementById('about-video-title').value = '';
+                alert('✅ تمت إضافة الفيديو ونشره في صفحة "من نحن"!');
+                loadAboutVideo();
+            } catch (err) {
+                console.error(err);
+                alert('❌ فشل الحفظ: ' + (err.message || err) + '\nراجع صلاحيات (RLS) جدول settings في Supabase.');
+            }
+        }
+
+        async function deleteAboutVideoAt(index) {
+            if (!confirm('حذف هذا الفيديو من صفحة "من نحن"؟')) return;
+            try {
+                const list = await fetchAboutVideos();
+                list.splice(index, 1);
+                await saveSetting('about_videos', JSON.stringify(list));
+                loadAboutVideo();
+            } catch (err) {
+                console.error(err);
+                alert('❌ فشل الحذف: ' + (err.message || err));
+            }
+        }
+
+        /* --- دوال كانت ناقصة في الكود الأصلي (كانت بتعمل خطأ لما تدوس على البلوك أو إشعار خاص) --- */
+        async function renderBlockedUsers() {
+            const box = document.getElementById('blocked-list-box');
+            const { data, error } = await _supabase.from('blocked_users').select('*');
+            if (error || !data || data.length === 0) {
+                box.innerHTML = `<p style="color:var(--text-muted); font-size:0.9rem;">لا توجد أرقام محظورة حالياً.</p>`;
+                return;
+            }
+            box.innerHTML = data.map(u => `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border);">
+                    <span style="font-weight:700;">${escapeHtml(u.phone)}</span>
+                    <button class="btn-card-action btn-accept" onclick="unblockUser('${escapeHtml(u.phone)}')"><i class="fa-solid fa-unlock"></i> فك الحظر</button>
+                </div>
+            `).join('');
+        }
+
+        async function unblockUser(phone) {
+            if (confirm(`فك الحظر عن الرقم (${phone})؟`)) {
+                await _supabase.from('blocked_users').delete().eq('phone', phone);
+                renderBlockedUsers();
+            }
+        }
+
+        function sendDirectNotificationToAccount(phone) {
+            switchTab('notifications-view', document.querySelectorAll('.pill-btn')[4]);
+            document.getElementById('notif-target-type').value = 'single';
+            toggleAccountSelection();
+            setTimeout(() => { document.getElementById('notif-target-account').value = phone; }, 600);
+        }
+
+        let showCompleted = false;
+        function toggleCompleted() {
+            showCompleted = !showCompleted;
+            const btn = document.getElementById('toggle-completed-btn');
+            btn.innerHTML = showCompleted ? '<i class="fa-solid fa-eye-slash"></i> إخفاء المنجزة' : '<i class="fa-solid fa-eye"></i> عرض المنجزة';
+            renderQueueOrders();
+        }
+
+        // Fetch Orders from Supabase with safe event listener for WhatsApp
+        async function renderQueueOrders() {
+            const container = document.getElementById('queue-container');
+            container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px;">جارٍ الجلب من السحاب...</div>`;
+
+            let { data: orders, error } = await _supabase
+                .from('orders')
+                .select('*')
+                .order('timestamp', { ascending: true });
+
+            if (error || !orders) {
+                orders = JSON.parse(localStorage.getItem('am_code_orders')) || [];
+            }
+
+            /* الطلبات المنجزة بتختفي من القايمة (وتفضل محفوظة في السحاب عشان الزبون يتتبعها) */
+            if (!showCompleted) orders = orders.filter(o => o.status !== 'تم الإنجاز');
+
+            container.innerHTML = '';
+            if (!orders || orders.length === 0) {
+                container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:30px;">لا توجد طلبات أو فويسات واردة حالياً</div>`;
+                return;
+            }
+
+            orders.forEach((order, index) => {
+                const queueNumber = index + 1;
+                const card = document.createElement('div');
+                card.className = `order-card ${queueNumber === 1 ? 'first-in-queue' : ''}`;
+
+                let statusBadgeClass = 'status-pending';
+                if (order.status === 'نعمل عليه') statusBadgeClass = 'status-working';
+                if (order.status === 'مقبول' || order.status === 'تم الإنجاز') statusBadgeClass = 'status-accepted';
+                if (order.status === 'مرفوض') statusBadgeClass = 'status-rejected';
+                if (order.status === 'محظور') statusBadgeClass = 'status-blocked';
+
+                const safeName = escapeHtml(order.name || 'عميل');
+                const safeDesc = escapeHtml(order.desc || 'لا يوجد وصف نصي');
+                const safePhone = escapeHtml(order.phone);
+                const safeId = escapeHtml(order.id);
+
+                card.innerHTML = `
+                    <div class="card-top">
+                        <div class="queue-badge ${queueNumber === 1 ? 'priority-1' : ''}">
+                            ${queueNumber === 1 ? '🔴 الأول بالدور (#1)' : 'الدور رقم #' + queueNumber}
+                        </div>
+                        <div class="status-badge ${statusBadgeClass}">${escapeHtml(order.status || 'جديد')}</div>
+                    </div>
+                    
+                    <div class="client-header-flex">
+                        <img src="${escapeHtml(order.avatar || 'https://via.placeholder.com/50')}" class="client-avatar" alt="صورة العميل">
+                        <div class="client-info">
+                            <strong>العميل:</strong> ${safeName} <br>
+                            <strong>الهاتف:</strong> ${safePhone}
+                        </div>
+                    </div>
+
+                    <div class="order-details-box">
+                        <strong>وصف الطلب:</strong> ${safeDesc}
+                    </div>
+
+                    <div class="attachments-box">
+                        <div class="attachments-title"><i class="fa-solid fa-paperclip"></i> مرفقات الزبون:</div>
+                        ${order.audioUrl ? `<audio controls class="audio-player"><source src="${escapeHtml(order.audioUrl)}" type="audio/webm"></audio>` : '<div style="font-size:0.78rem; color:var(--text-muted);">⚪ لا يوجد فويس.</div>'}
+                        ${order.imgUrl ? `<img src="${escapeHtml(order.imgUrl)}" class="attached-img" onclick="window.open(this.src)">` : '<div style="font-size:0.78rem; color:var(--text-muted);">⚪ لا توجد صورة.</div>'}
+                    </div>
+
+                    <div class="card-bottom">
+                        <div class="action-btns-group">
+                            <button class="btn-card-action btn-working" onclick="updateOrderStatus('${safeId}', 'نعمل عليه')"><i class="fa-solid fa-spinner"></i> نعمل عليه</button>
+                            <button class="btn-card-action btn-accept" onclick="updateOrderStatus('${safeId}', 'تم الإنجاز')"><i class="fa-solid fa-check"></i> تم الإنجاز</button>
+                            <button class="btn-card-action btn-reject" onclick="updateOrderStatus('${safeId}', 'مرفوض')"><i class="fa-solid fa-xmark"></i> رفض</button>
+                            <button class="btn-card-action btn-block" onclick="blockUser('${safePhone}', '${safeId}')"><i class="fa-solid fa-ban"></i> بلوك</button>
+                            <button class="btn-card-action btn-delete" onclick="deleteOrder('${safeId}')"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                        <div class="action-btns-group">
+                            <button class="btn-card-action btn-wa-a wa-btn-action" data-phone="${phone1}" data-q="${queueNumber}" data-name="${order.name || 'عميل'}" data-desc="${order.desc || 'بدون وصف'}"><i class="fa-brands fa-whatsapp"></i> عبدو</button>
+                            <button class="btn-card-action btn-wa-m wa-btn-action" data-phone="${phone2}" data-q="${queueNumber}" data-name="${order.name || 'عميل'}" data-desc="${order.desc || 'بدون وصف'}"><i class="fa-brands fa-whatsapp"></i> محمود</button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            document.querySelectorAll('.wa-btn-action').forEach(btn => {
+                btn.onclick = function() {
+                    const phone = this.getAttribute('data-phone');
+                    const qNum = this.getAttribute('data-q');
+                    const cName = this.getAttribute('data-name');
+                    const cDesc = this.getAttribute('data-desc');
+                    let msg = `📌 طلب بالدور رقم (#${qNum}):\n👤 العميل: ${cName}\n📝 التفاصيل: ${cDesc}`;
+                    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+                };
+            });
+        }
+
+        // Render Added Accounts
+        async function renderAddedAccounts() {
+            const container = document.getElementById('accounts-container');
+            container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px;">جارٍ تحميل الحسابات...</div>`;
+            
+            let { data: accounts, error } = await _supabase.from('accounts').select('*');
+            if (error || !accounts) {
+                accounts = JSON.parse(localStorage.getItem('am_registered_accounts')) || [];
+            }
+
+            container.innerHTML = '';
+            if (!accounts || accounts.length === 0) {
+                container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:30px;">لا توجد حسابات مضافة حتى الآن</div>`;
+                return;
+            }
+
+            accounts.forEach(acc => {
+                const card = document.createElement('div');
+                card.className = 'account-card';
+                card.innerHTML = `
+                    <div class="client-header-flex">
+                        <img src="${escapeHtml(acc.avatar || 'https://via.placeholder.com/50')}" class="client-avatar" alt="صورة الحساب">
+                        <div class="client-info">
+                            <strong>اسم الحساب:</strong> ${escapeHtml(acc.name || 'بدون اسم')} <br>
+                            <strong>رقم الهاتف:</strong> ${escapeHtml(acc.phone)} <br>
+                            <strong>العمر:</strong> ${escapeHtml(acc.age || 'غير محدد')} | <strong>التسجيل:</strong> ${escapeHtml(acc.regDate || 'حديث')}
+                        </div>
+                    </div>
+                    <div style="display:flex; justify-content:flex-end; gap:6px; border-top:1px solid var(--border); padding-top:12px;">
+                        <button class="btn-card-action btn-wa-a" onclick="sendDirectNotificationToAccount('${escapeHtml(acc.phone)}')"><i class="fa-solid fa-bell"></i> إشعار خاص</button>
+                        <button class="btn-card-action btn-delete" onclick="deleteAccount('${escapeHtml(acc.id)}')"><i class="fa-solid fa-trash"></i> حذف</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        /* --- PORTFOLIO & VIDEOS MANAGEMENT --- */
+        async function renderPortfolio() {
+            const container = document.getElementById('portfolio-list-container');
+            container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px;">جارٍ التحميل من السحاب...</div>`;
+
+            let { data: items, error } = await _supabase.from('portfolio').select('*').order('created_at', { ascending: false });
+            
+            if (error || !items) {
+                items = JSON.parse(localStorage.getItem('am_portfolio')) || [];
+            }
+
+            container.innerHTML = '';
+            if (!items || items.length === 0) {
+                container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px;">لا توجد مشاريع في أعمالنا</div>`;
+                return;
+            }
+
+            items.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'portfolio-card';
+                card.innerHTML = `
+                    <div style="display:flex; gap:15px; align-items:center; flex-wrap:wrap;">
+                        <img src="${escapeHtml(item.img_url || 'https://via.placeholder.com/100')}" style="width:110px; height:75px; border-radius:10px; object-fit:cover; border:1.5px solid var(--accent);" alt="صورة العمل">
+                        <div style="flex:1;">
+                            <h4 style="color:var(--accent); font-size:1.05rem; margin-bottom:4px;">${escapeHtml(item.title)}</h4>
+                            <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:6px;">${escapeHtml(item.description || item.desc || '')}</p>
+                            ${item.link ? `<a href="${escapeHtml(item.link)}" target="_blank" style="color:var(--accent-green); font-size:0.82rem; text-decoration:none; font-weight:700;"><i class="fa-solid fa-link"></i> ${escapeHtml(item.link)}</a>` : ''}
+                        </div>
+                        <button class="btn-card-action btn-delete" onclick="deletePortfolioProject('${escapeHtml(item.id)}')"><i class="fa-solid fa-trash"></i> حذف</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        async function addPortfolioProject() {
+            const title = document.getElementById('port-title').value.trim();
+            const description = document.getElementById('port-desc').value.trim();
+            const link = document.getElementById('port-link').value.trim();
+            const fileInput = document.getElementById('port-img-file');
+
+            if (!title) {
+                alert('يرجى كتابة عنوان المشروع على الأقل!');
+                return;
+            }
+
+            let img_url = '';
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = async function(e) {
+                    img_url = e.target.result;
+                    await savePortfolioToSupabase(title, description, link, img_url);
+                };
+                reader.readAsDataURL(fileInput.files[0]);
+            } else {
+                await savePortfolioToSupabase(title, description, link, img_url);
+            }
+        }
+
+        async function savePortfolioToSupabase(title, description, link, img_url) {
+            const newItem = { id: Date.now().toString(), title, description, link, img_url, created_at: new Date().toISOString() };
+            await _supabase.from('portfolio').insert([newItem]);
+            alert('✅ تمت إضافة المشروع في قسم أعمالنا بنجاح!');
+            document.getElementById('port-title').value = '';
+            document.getElementById('port-desc').value = '';
+            document.getElementById('port-link').value = '';
+            document.getElementById('port-img-file').value = '';
+            renderPortfolio();
+        }
+
+        async function deletePortfolioProject(id) {
+            if (confirm('هل أنت متأكد من حذف هذا العمل؟')) {
+                await _supabase.from('portfolio').delete().eq('id', id);
+                renderPortfolio();
+            }
+        }
+
+        /* --- NOTIFICATIONS & SERVICES MANAGEMENT --- */
+        function toggleAccountSelection() {
+            const type = document.getElementById('notif-target-type').value;
+            document.getElementById('account-select-group').style.display = (type === 'single') ? 'block' : 'none';
+        }
+
+        async function loadAccountsForNotifications() {
+            const select = document.getElementById('notif-target-account');
+            let { data: accounts } = await _supabase.from('accounts').select('*');
+            if (!accounts || accounts.length === 0) {
+                select.innerHTML = `<option value="">لا توجد حسابات مضافة</option>`;
+                return;
+            }
+            select.innerHTML = accounts.map(acc => `<option value="${escapeHtml(acc.phone)}">${escapeHtml(acc.name || 'بدون اسم')} (${escapeHtml(acc.phone)})</option>`).join('');
+        }
+
+        async function sendNotification() {
+            const targetType = document.getElementById('notif-target-type').value;
+            const targetPhone = (targetType === 'single') ? document.getElementById('notif-target-account').value : 'الجميع';
+            const title = document.getElementById('notif-title').value.trim();
+            const body = document.getElementById('notif-body').value.trim();
+
+            if (!title || !body) {
+                alert('يرجى كتابة عنوان الإشعار ونصه!');
+                return;
+            }
+
+            const notifObj = {
+                id: Date.now().toString(),
+                target_phone: targetPhone,
+                title: title,
+                body: body,
+                sent_at: new Date().toLocaleString('ar-EG')
+            };
+
+            await _supabase.from('notifications').insert([notifObj]);
+            alert('✅ تم إرسال الإشعار بنجاح!');
+            document.getElementById('notif-title').value = '';
+            document.getElementById('notif-body').value = '';
+            renderNotificationsHistory();
+        }
+
+        async function renderNotificationsHistory() {
+            const container = document.getElementById('notifications-history-container');
+            let { data: notifs } = await _supabase.from('notifications').select('*').order('created_at', { ascending: false });
+            
+            if (!notifs || notifs.length === 0) {
+                container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px;">لا توجد إشعارات مرسلة</div>`;
+                return;
+            }
+            container.innerHTML = notifs.map(n => `
+                <div class="info-card">
+                    <strong style="color:var(--accent);">📢 ${escapeHtml(n.title)}</strong>
+                    <p style="font-size:0.88rem; margin:6px 0; color:var(--text-main);">${escapeHtml(n.body)}</p>
+                    <div style="font-size:0.78rem; color:var(--accent-orange);">المستهدف: ${escapeHtml(n.target_phone)}</div>
+                </div>
+            `).join('');
+        }
+
+        async function renderServices() {
+            const box = document.getElementById('services-list-box');
+            box.innerHTML = `<div style="text-align:center; color:var(--text-muted);">جارٍ تحميل الخدمات...</div>`;
+            
+            let { data: services, error } = await _supabase.from('services').select('*');
+            if (error || !services || services.length === 0) {
+                box.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:20px;">لا توجد خدمات مضافة سحابياً حالياً.</div>`;
+                return;
+            }
+
+            box.innerHTML = services.map(s => `
+                <div class="info-card" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                    <div><strong style="color:var(--text-main);">${escapeHtml(s.name)}</strong></div>
+                    <div style="display:flex; align-items:center; gap:15px;">
+                        <span style="color:var(--accent); font-weight:900;">${escapeHtml(s.price)}</span>
+                        <button class="btn-card-action btn-delete" onclick="deleteService('${escapeHtml(s.id)}')"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function addService() {
+            const name = document.getElementById('new-service-name').value.trim();
+            const price = document.getElementById('new-service-price').value.trim();
+            if (name && price) {
+                await _supabase.from('services').insert([{ name, price }]);
+                renderServices();
+                document.getElementById('new-service-name').value = '';
+                document.getElementById('new-service-price').value = '';
+                alert('✅ تمت إضافة الخدمة وحفظها سحابياً بنجاح!');
+            }
+        }
+
+        async function deleteService(id) {
+            if(confirm('حذف هذه الخدمة؟')) {
+                await _supabase.from('services').delete().eq('id', id);
+                renderServices();
+            }
+        }
+
+        async function deleteAccount(id) {
+            if (confirm('حذف هذا الحساب؟')) {
+                await _supabase.from('accounts').delete().eq('id', id);
+                renderAddedAccounts();
+            }
+        }
+
+        async function updateOrderStatus(id, newStatus) {
+            const { error } = await _supabase.from('orders').update({ status: newStatus }).eq('id', id);
+            if (error) { alert('❌ فشل تحديث الحالة: ' + error.message); return; }
+            renderQueueOrders();
+        }
+
+        async function blockUser(phone, orderId) {
+            if (confirm(`حظر الرقم (${phone})؟`)) {
+                await _supabase.from('blocked_users').insert([{ phone }]);
+                await updateOrderStatus(orderId, 'محظور');
+                renderQueueOrders();
+            }
+        }
+
+        async function deleteOrder(id) {
+            if (confirm('حذف الطلب نهائياً؟')) {
+                await _supabase.from('orders').delete().eq('id', id);
+                renderQueueOrders();
+            }
+        }
+
+        function saveSettings() {
+            phone1 = document.getElementById('setting-p1').value.trim();
+            phone2 = document.getElementById('setting-p2').value.trim();
+            localStorage.setItem('p1', phone1);
+            localStorage.setItem('p2', phone2);
+            alert('تم حفظ الأرقام بنجاح!');
+        }
+
+        // Drawer Menu Actions
+        const drawerMenu = document.getElementById('drawer-menu');
+        const drawerOverlay = document.getElementById('drawer-overlay');
+        document.getElementById('open-drawer-btn').onclick = () => { drawerMenu.classList.add('active'); drawerOverlay.classList.add('active'); };
+        document.getElementById('close-drawer-btn').onclick = closeDrawer;
+        drawerOverlay.onclick = closeDrawer;
+        function closeDrawer() { drawerMenu.classList.remove('active'); drawerOverlay.classList.remove('active'); }
+    </script>
+</body>
+</html>
