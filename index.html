@@ -73,10 +73,13 @@
         .stat-box .num { font-size: 1.65rem; font-weight: 900; color: var(--accent); line-height: 1.2; }
         .stat-box .lbl { font-size: 0.82rem; color: var(--text-muted); font-weight: 700; }
 
-        /* Status Control Button Panel (Clean & Button-Driven) */
-        .status-control-banner { background: linear-gradient(145deg, var(--surface), rgba(212,175,55,0.03)); border: 1.5px solid var(--border); border-radius: 18px; padding: 18px; margin-bottom: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
-        .status-buttons-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
-        .btn-status-toggle { flex: 1; min-width: 140px; padding: 12px; border-radius: 12px; font-weight: 800; font-size: 0.88rem; cursor: pointer; border: 1.5px solid var(--border); background: var(--bg-base); color: var(--text-muted); display: flex; align-items: center; justify-content: center; gap: 8px; }
+        /* Status Control Panel (Clean Collapsible Accordion) */
+        .status-control-banner { background: linear-gradient(145deg, var(--surface), rgba(212,175,55,0.03)); border: 1.5px solid var(--border); border-radius: 18px; padding: 16px; margin-bottom: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .status-header-toggle { display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; }
+        .status-collapsible-content { display: none; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); animation: fadeIn 0.3s ease; }
+        .status-collapsible-content.active { display: block; }
+        .status-buttons-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+        .btn-status-toggle { flex: 1; min-width: 130px; padding: 11px; border-radius: 12px; font-weight: 800; font-size: 0.85rem; cursor: pointer; border: 1.5px solid var(--border); background: var(--bg-base); color: var(--text-muted); display: flex; align-items: center; justify-content: center; gap: 6px; }
         .btn-status-toggle.active-open { background: rgba(16, 185, 129, 0.2); color: var(--accent-green); border-color: var(--accent-green); }
         .btn-status-toggle.active-delayed { background: rgba(212, 175, 55, 0.2); color: var(--accent); border-color: var(--accent); }
         .btn-status-toggle.active-closed { background: rgba(255, 51, 102, 0.2); color: var(--bright-red); border-color: var(--bright-red); }
@@ -123,7 +126,6 @@
         .audio-player { width: 100%; height: 38px; margin-bottom: 8px; border-radius: 8px; }
         .attached-img { max-width: 120px; max-height: 120px; border-radius: 10px; border: 1.5px solid var(--accent); object-fit: cover; cursor: pointer; }
 
-        /* Quick Button Group for Card Assignment & Payment */
         .quick-btn-group { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; background: rgba(212,175,55,0.04); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
         .quick-btn-group span { font-size: 0.78rem; font-weight: 800; color: var(--accent); margin-left: 6px; }
         .btn-sub-action { background: var(--bg-base); border: 1.5px solid var(--border); color: var(--text-muted); padding: 5px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
@@ -214,15 +216,22 @@
             </div>
         </div>
 
-        <!-- Status Control Panel (Converted entirely to clean buttons!) -->
+        <!-- Status Control Panel (Clean Collapsible Accordion Button) -->
         <div class="status-control-banner">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
-                <strong style="color:var(--accent);"><i class="fa-solid fa-clock"></i> حالة استقبال الطلبات للزبائن (تحكم بضغطة زر):</strong>
+            <div class="status-header-toggle" onclick="toggleStatusPanel()">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <i class="fa-solid fa-gear" style="color:var(--accent);"></i>
+                    <strong style="color:var(--accent);">حالة استقبال الطلبات للزبائن (اضغط للفتح والإغلاق)</strong>
+                </div>
+                <button class="btn-card-action" style="height:30px; font-size:0.75rem;"><i class="fa-solid fa-chevron-down" id="status-chevron"></i> تحكم</button>
             </div>
-            <div class="status-buttons-row">
-                <button class="btn-status-toggle" id="btn-status-open" onclick="setSystemStatus('open')"><i class="fa-solid fa-circle-check"></i> فتح الطلبات عادي</button>
-                <button class="btn-status-toggle" id="btn-status-delayed" onclick="setSystemStatus('delayed')"><i class="fa-solid fa-triangle-exclamation"></i> تأخير مؤقت</button>
-                <button class="btn-status-toggle" id="btn-status-closed" onclick="setSystemStatus('closed')"><i class="fa-solid fa-ban"></i> وقف الطلبات مؤقتاً</button>
+            <div class="status-collapsible-content" id="status-panel-content">
+                <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:8px;">اختر الحالة المناسبة بضغطة زر سريعة:</div>
+                <div class="status-buttons-row">
+                    <button class="btn-status-toggle" id="btn-status-open" onclick="setSystemStatus('open')"><i class="fa-solid fa-circle-check"></i> فتح الطلبات عادي</button>
+                    <button class="btn-status-toggle" id="btn-status-delayed" onclick="setSystemStatus('delayed')"><i class="fa-solid fa-triangle-exclamation"></i> تأخير مؤقت</button>
+                    <button class="btn-status-toggle" id="btn-status-closed" onclick="setSystemStatus('closed')"><i class="fa-solid fa-ban"></i> وقف الطلبات مؤقتاً</button>
+                </div>
             </div>
         </div>
 
@@ -439,6 +448,13 @@
             t.style.display = 'block';
             clearTimeout(adminToast._t);
             adminToast._t = setTimeout(() => t.style.display = 'none', 3200);
+        }
+
+        function toggleStatusPanel() {
+            const content = document.getElementById('status-panel-content');
+            const chevron = document.getElementById('status-chevron');
+            content.classList.toggle('active');
+            chevron.className = content.classList.contains('active') ? "fa-solid fa-chevron-up" : "fa-solid fa-chevron-down";
         }
 
         function playAlertSound() {
@@ -741,7 +757,6 @@
                         ${order.imgUrl ? `<img src="${escapeHtml(order.imgUrl)}" class="attached-img" onclick="window.open(this.src)">` : '<div style="font-size:0.78rem; color:var(--text-muted);">⚪ لا توجد صورة.</div>'}
                     </div>
 
-                    <!-- Clean Button Groups for Assigning & Payment -->
                     <div class="quick-btn-group">
                         <span>مين شغال:</span>
                         <button class="btn-sub-action ${worker === 'عبدو' ? 'selected' : ''}" onclick="updateOrderMeta('${safeId}', 'assigned_to', 'عبدو')">👨‍💻 عبدو</button>
