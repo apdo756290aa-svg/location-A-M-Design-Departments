@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>A&M Code | لوحة التحكم السحابية الآمنة (نخبة التطوير)</title>
+    <title>A&M Code | لوحة التحكم السحابية (زرِت ونظيف)</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -73,9 +73,13 @@
         .stat-box .num { font-size: 1.65rem; font-weight: 900; color: var(--accent); line-height: 1.2; }
         .stat-box .lbl { font-size: 0.82rem; color: var(--text-muted); font-weight: 700; }
 
-        /* Status Control Banner */
+        /* Status Control Button Panel (Clean & Button-Driven) */
         .status-control-banner { background: linear-gradient(145deg, var(--surface), rgba(212,175,55,0.03)); border: 1.5px solid var(--border); border-radius: 18px; padding: 18px; margin-bottom: 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
-        .status-select { background: var(--bg-base); border: 1.5px solid var(--border); color: var(--text-main); padding: 10px 14px; border-radius: 12px; font-weight: 700; outline: none; font-size: 0.9rem; }
+        .status-buttons-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+        .btn-status-toggle { flex: 1; min-width: 140px; padding: 12px; border-radius: 12px; font-weight: 800; font-size: 0.88rem; cursor: pointer; border: 1.5px solid var(--border); background: var(--bg-base); color: var(--text-muted); display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-status-toggle.active-open { background: rgba(16, 185, 129, 0.2); color: var(--accent-green); border-color: var(--accent-green); }
+        .btn-status-toggle.active-delayed { background: rgba(212, 175, 55, 0.2); color: var(--accent); border-color: var(--accent); }
+        .btn-status-toggle.active-closed { background: rgba(255, 51, 102, 0.2); color: var(--bright-red); border-color: var(--bright-red); }
 
         .pills-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 20px; }
         .pills-bar::-webkit-scrollbar { height: 4px; }
@@ -92,7 +96,6 @@
         .btn-action-main { background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff; border: 1.5px solid var(--accent); padding: 9px 16px; border-radius: 12px; font-weight: 800; font-size: 0.85rem; cursor: pointer; box-shadow: 0 4px 15px var(--accent-glow); display: inline-flex; align-items: center; gap: 6px; }
         .btn-action-main:active { transform: scale(0.96); }
 
-        /* Search & Filter Bar */
         .filter-bar { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
         @media (max-width: 680px) { .filter-bar { grid-template-columns: 1fr; } }
         .filter-input { width: 100%; padding: 10px 14px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; color: var(--text-main); font-size: 0.88rem; outline: none; }
@@ -120,10 +123,11 @@
         .audio-player { width: 100%; height: 38px; margin-bottom: 8px; border-radius: 8px; }
         .attached-img { max-width: 120px; max-height: 120px; border-radius: 10px; border: 1.5px solid var(--accent); object-fit: cover; cursor: pointer; }
 
-        /* Internal management strip inside order card */
-        .order-meta-grid { display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 8px; background: rgba(212,175,55,0.05); border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-bottom: 14px; }
-        @media (max-width: 680px) { .order-meta-grid { grid-template-columns: 1fr; } }
-        .meta-control { width: 100%; padding: 8px 10px; background: var(--bg-base); border: 1px solid var(--border); border-radius: 9px; color: var(--text-main); font-size: 0.82rem; font-weight: 700; outline: none; }
+        /* Quick Button Group for Card Assignment & Payment */
+        .quick-btn-group { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; background: rgba(212,175,55,0.04); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+        .quick-btn-group span { font-size: 0.78rem; font-weight: 800; color: var(--accent); margin-left: 6px; }
+        .btn-sub-action { background: var(--bg-base); border: 1.5px solid var(--border); color: var(--text-muted); padding: 5px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+        .btn-sub-action.selected { background: var(--accent); color: #030305; border-color: var(--accent); font-weight: 900; }
 
         .card-bottom { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 14px; flex-wrap: wrap; gap: 10px; }
         .action-btns-group { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -178,7 +182,7 @@
             <div class="nav-brand">
                 <div class="brand-icon"><i class="fa-solid fa-sliders"></i></div>
                 <div>
-                    <div class="brand-title">إدارة A&M Code الفورية الآمنة</div>
+                    <div class="brand-title">إدارة A&M Code الفورية (زرِت ونظيف)</div>
                     <div class="brand-sub" id="realtime-status-lbl">🟢 متصل لحظياً (Supabase Realtime)</div>
                 </div>
             </div>
@@ -210,29 +214,15 @@
             </div>
         </div>
 
-        <!-- Status Control Banner (حالة النظام + رسالة الإيقاف + تاريخ الرجوع) -->
+        <!-- Status Control Panel (Converted entirely to clean buttons!) -->
         <div class="status-control-banner">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-                <div>
-                    <strong style="color:var(--accent);"><i class="fa-solid fa-clock"></i> حالة استقبال الطلبات للزبائن:</strong>
-                    <div style="font-size:0.82rem; color:var(--text-muted);">تُحفظ سحابياً وتفتح تلقائياً عند حلول موعد الرجوع</div>
-                </div>
-                <select id="global-system-status" class="status-select">
-                    <option value="open">🟢 الطلبات مفتوحة واستقبال عادي</option>
-                    <option value="delayed">🟡 الموقع يأخذ وقتاً أكثر (تأخير مؤقت)</option>
-                    <option value="closed">🔴 وقف الطلبات مؤقتاً</option>
-                </select>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
+                <strong style="color:var(--accent);"><i class="fa-solid fa-clock"></i> حالة استقبال الطلبات للزبائن (تحكم بضغطة زر):</strong>
             </div>
-            <div style="display:grid; grid-template-columns: 1.6fr 1fr auto; gap:10px; align-items:end;">
-                <div class="form-group" style="margin:0;">
-                    <label style="font-size:0.8rem;">رسالة الإيقاف / التنبيه المخصصة للعملاء:</label>
-                    <input type="text" id="closed-message-input" placeholder="مثال: متوقفون مؤقتاً لفترة الامتحانات، نعود قريباً 🚀">
-                </div>
-                <div class="form-group" style="margin:0;">
-                    <label style="font-size:0.8rem;">تاريخ ووقت الفتح التلقائي (اختياري):</label>
-                    <input type="datetime-local" id="reopen-date-input">
-                </div>
-                <button class="btn-action-main" style="height:44px;" onclick="updateGlobalStatus()"><i class="fa-solid fa-floppy-disk"></i> حفظ الحالة</button>
+            <div class="status-buttons-row">
+                <button class="btn-status-toggle" id="btn-status-open" onclick="setSystemStatus('open')"><i class="fa-solid fa-circle-check"></i> فتح الطلبات عادي</button>
+                <button class="btn-status-toggle" id="btn-status-delayed" onclick="setSystemStatus('delayed')"><i class="fa-solid fa-triangle-exclamation"></i> تأخير مؤقت</button>
+                <button class="btn-status-toggle" id="btn-status-closed" onclick="setSystemStatus('closed')"><i class="fa-solid fa-ban"></i> وقف الطلبات مؤقتاً</button>
             </div>
         </div>
 
@@ -253,7 +243,7 @@
         <!-- VIEW 1: ORDERS & VOICE NOTES -->
         <div id="orders-view" class="tab-view active">
             <div class="section-bar">
-                <div class="section-title"><i class="fa-solid fa-microphone-lines"></i> إدارة الطلبات والفويسات (Supabase)</div>
+                <div class="section-title"><i class="fa-solid fa-microphone-lines"></i> إدارة الطلبات والفويسات</div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
                     <button class="btn-card-action" onclick="exportOrdersCSV()"><i class="fa-solid fa-file-excel" style="color:var(--accent-green);"></i> تصدير إكسل</button>
                     <button class="btn-card-action" onclick="exportFullBackup()"><i class="fa-solid fa-download" style="color:var(--accent);"></i> نسخة احتياطية</button>
@@ -263,7 +253,7 @@
 
             <!-- Search & Filter Bar -->
             <div class="filter-bar">
-                <input type="text" id="order-search-input" class="filter-input" placeholder="🔍 ابحث بالاسم، الهاتف، أو رقم الطلب ORD-xxxxx..." oninput="applyOrdersFilter()">
+                <input type="text" id="order-search-input" class="filter-input" placeholder="🔍 ابحث بالاسم، الهاتف، أو رقم الطلب..." oninput="applyOrdersFilter()">
                 <select id="order-status-filter" class="filter-input" onchange="applyOrdersFilter()">
                     <option value="active_only">📋 الطلبات الجارية (بدون المنجزة)</option>
                     <option value="all">🌐 كل الطلبات (شامل المنجزة)</option>
@@ -370,7 +360,7 @@
         <div id="age-verify-view" class="tab-view">
             <div class="section-bar"><div class="section-title"><i class="fa-solid fa-shield-check"></i> منظومة التأكد من العمر والأمان</div></div>
             <div class="info-card">
-                <h3 style="color:var(--accent); margin-bottom:15px;">حالة منظومة فحص سن العملاء (مرتبطة بالموقع مباشرة):</h3>
+                <h3 style="color:var(--accent); margin-bottom:15px;">حالة منظومة فحص سن العملاء:</h3>
                 <div class="form-group">
                     <label>تفعيل شرط الحد الأدنى للعمر:</label>
                     <select id="age-limit-status" onchange="saveAgeSetting()">
@@ -384,7 +374,7 @@
 
         <!-- VIEW 7: SERVICES -->
         <div id="services-view" class="tab-view">
-            <div class="section-bar"><div class="section-title"><i class="fa-solid fa-laptop-code"></i> إدارة قائمة الخدمات (تظهر في الموقع فوراً)</div></div>
+            <div class="section-bar"><div class="section-title"><i class="fa-solid fa-laptop-code"></i> إدارة قائمة الخدمات</div></div>
             <div class="info-card">
                 <h3 style="color:var(--accent); margin-bottom:15px;"><i class="fa-solid fa-circle-plus"></i> إضافة خدمة برمجية جديدة:</h3>
                 <div class="form-group"><label>اسم الخدمة:</label><input type="text" id="new-service-name" placeholder="مثال: تطبيق موبايل / متجر"></div>
@@ -398,14 +388,13 @@
         <div id="settings-view" class="tab-view">
             <div class="section-bar"><div class="section-title"><i class="fa-solid fa-sliders"></i> إعدادات الأرقام والنسخ الاحتياطي</div></div>
             <div class="info-card">
-                <h3 style="color:var(--accent); margin-bottom:12px;"><i class="fa-brands fa-whatsapp"></i> أرقام واتساب الإدارة (تُحدّث في الموقع تلقائياً):</h3>
+                <h3 style="color:var(--accent); margin-bottom:12px;"><i class="fa-brands fa-whatsapp"></i> أرقام واتساب الإدارة:</h3>
                 <div class="form-group"><label>رقم عبد الرحمن (واتساب):</label><input type="text" id="setting-p1" value="201148041323"></div>
                 <div class="form-group"><label>رقم محمود (واتساب):</label><input type="text" id="setting-p2" value="201279364446"></div>
                 <button class="btn-action-main" style="width:100%; justify-content:center;" onclick="saveSettings()"><i class="fa-solid fa-floppy-disk"></i> حفظ الأرقام سحابياً</button>
             </div>
             <div class="info-card">
                 <h3 style="color:var(--accent); margin-bottom:10px;"><i class="fa-solid fa-database"></i> التصدير والنسخ الاحتياطي</h3>
-                <p style="color:var(--text-muted); font-size:0.86rem; margin-bottom:14px;">احفظ نسخة من كل الطلبات والحسابات والتقييمات والخدمات على جهازك.</p>
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
                     <button class="btn-action-main" onclick="exportOrdersCSV()"><i class="fa-solid fa-file-csv"></i> تصدير الطلبات Excel (CSV)</button>
                     <button class="btn-card-action" onclick="exportFullBackup()"><i class="fa-solid fa-shield-halved" style="color:var(--accent);"></i> تحميل نسخة احتياطية كاملة (JSON)</button>
@@ -452,7 +441,6 @@
             adminToast._t = setTimeout(() => t.style.display = 'none', 3200);
         }
 
-        /* ========== صوت التنبيه الفوري (Web Audio API) ========== */
         function playAlertSound() {
             try {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -476,7 +464,6 @@
             adminToast('🔔 تم اختبار نغمة التنبيه بنجاح!');
         }
 
-        /* ========== الاشتراك في Supabase Realtime للطلبات الجديدة ========== */
         let realtimeSubscribed = false;
         function initOrdersRealtime() {
             if (realtimeSubscribed) return;
@@ -498,13 +485,8 @@
                 });
         }
 
-        /* ========== التحقق من صلاحية الأدمن ========== */
         async function verifyAdminAndProceed(email) {
-            const { data: adminCheck, error } = await _supabase
-                .from('admins')
-                .select('*')
-                .eq('email', email)
-                .single();
+            const { data: adminCheck, error } = await _supabase.from('admins').select('*').eq('email', email).single();
             if (error || !adminCheck) {
                 await _supabase.auth.signOut();
                 document.getElementById('auth-modal').style.display = 'flex';
@@ -561,7 +543,6 @@
         }
         document.getElementById('admin-password').addEventListener('keydown', e => { if (e.key === 'Enter') loginAdmin(); });
 
-        /* ========== حفظ وجلب الإعدادات السحابية ========== */
         async function saveSetting(key, value) {
             const { data, error } = await _supabase.from('settings').update({ value }).eq('key', key).select();
             if (error) throw error;
@@ -575,36 +556,36 @@
             const { data } = await _supabase
                 .from('settings')
                 .select('key, value')
-                .in('key', ['system_status', 'closed_message', 'reopen_date', 'age_mode', 'admin_p1', 'admin_p2']);
+                .in('key', ['system_status', 'age_mode', 'admin_p1', 'admin_p2']);
             const m = {};
             (data || []).forEach(r => m[r.key] = r.value);
-            if (m.system_status) document.getElementById('global-system-status').value = m.system_status;
-            if (m.closed_message) document.getElementById('closed-message-input').value = m.closed_message;
-            if (m.reopen_date) document.getElementById('reopen-date-input').value = m.reopen_date;
+            if (m.system_status) updateStatusButtonsUI(m.system_status);
             if (m.age_mode) document.getElementById('age-limit-status').value = m.age_mode;
             if (m.admin_p1) { phone1 = m.admin_p1; document.getElementById('setting-p1').value = phone1; }
             if (m.admin_p2) { phone2 = m.admin_p2; document.getElementById('setting-p2').value = phone2; }
         }
 
-        async function updateGlobalStatus() {
-            const val = document.getElementById('global-system-status').value;
-            const msg = document.getElementById('closed-message-input').value.trim();
-            const reopenDate = document.getElementById('reopen-date-input').value;
+        async function setSystemStatus(val) {
             try {
                 await saveSetting('system_status', val);
-                await saveSetting('closed_message', msg);
-                await saveSetting('reopen_date', reopenDate);
-                adminToast('✅ تم حفظ حالة الموقع ورسالة الإيقاف سحابياً!');
+                updateStatusButtonsUI(val);
+                adminToast('✅ تم تحديث حالة الموقع سحابياً بضغطة زر!');
             } catch (e) {
                 alert('❌ فشل الحفظ: ' + (e.message || e));
             }
+        }
+
+        function updateStatusButtonsUI(val) {
+            document.getElementById('btn-status-open').className = 'btn-status-toggle' + (val === 'open' ? ' active-open' : '');
+            document.getElementById('btn-status-delayed').className = 'btn-status-toggle' + (val === 'delayed' ? ' active-delayed' : '');
+            document.getElementById('btn-status-closed').className = 'btn-status-toggle' + (val === 'closed' ? ' active-closed' : '');
         }
 
         async function saveAgeSetting() {
             const val = document.getElementById('age-limit-status').value;
             try {
                 await saveSetting('age_mode', val);
-                adminToast('✅ تم تحديث إعدادات السن ومزامنتها مع الموقع!');
+                adminToast('✅ تم تحديث إعدادات السن!');
             } catch (e) {
                 alert('❌ فشل الحفظ: ' + (e.message || e));
             }
@@ -616,7 +597,7 @@
             try {
                 await saveSetting('admin_p1', phone1);
                 await saveSetting('admin_p2', phone2);
-                adminToast('✅ تم حفظ أرقام الواتساب ومزامنتها مع الموقع!');
+                adminToast('✅ تم حفظ أرقام الواتساب!');
             } catch (e) {
                 alert('❌ فشل الحفظ: ' + (e.message || e));
             }
@@ -649,7 +630,6 @@
             return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
         }
 
-        /* ========== العدّادات + عرض والبحث وفلترة الطلبات + مين شغال عليه ========== */
         function updateDashboardCounters(orders) {
             const startOfToday = new Date();
             startOfToday.setHours(0, 0, 0, 0);
@@ -669,10 +649,7 @@
             const container = document.getElementById('queue-container');
             container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px;">جارٍ الجلب من السحاب...</div>`;
 
-            const { data: orders, error } = await _supabase
-                .from('orders')
-                .select('*')
-                .order('timestamp', { ascending: true });
+            const { data: orders, error } = await _supabase.from('orders').select('*').order('timestamp', { ascending: true });
 
             allOrdersCache = (!error && orders) ? orders : [];
             updateDashboardCounters(allOrdersCache);
@@ -710,7 +687,7 @@
 
             container.innerHTML = '';
             if (!filtered.length) {
-                container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:30px;">لا توجد طلبات مطابقة لنتائج البحث أو الفلتر</div>`;
+                container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:30px;">لا توجد طلبات مطابقة للبحث</div>`;
                 return;
             }
 
@@ -733,7 +710,6 @@
                 const orderCode = escapeHtml(order.order_code || (codeMatch ? codeMatch[0] : `#${order.id}`));
                 const worker = order.assigned_to || '';
                 const payStatus = order.payment_status || 'لم يُدفع بعد';
-                const internalNotes = escapeHtml(order.internal_notes || '');
 
                 card.innerHTML = `
                     <div class="card-top">
@@ -760,33 +736,24 @@
                     </div>
 
                     <div class="attachments-box">
-                        <div class="attachments-title"><i class="fa-solid fa-paperclip"></i> مرفقات الزبون من Storage:</div>
+                        <div class="attachments-title"><i class="fa-solid fa-paperclip"></i> مرفقات الزبون:</div>
                         ${order.audioUrl ? `<audio controls class="audio-player"><source src="${escapeHtml(order.audioUrl)}" type="audio/webm"></audio>` : '<div style="font-size:0.78rem; color:var(--text-muted);">⚪ لا يوجد فويس.</div>'}
                         ${order.imgUrl ? `<img src="${escapeHtml(order.imgUrl)}" class="attached-img" onclick="window.open(this.src)">` : '<div style="font-size:0.78rem; color:var(--text-muted);">⚪ لا توجد صورة.</div>'}
                     </div>
 
-                    <!-- مين شغال عليه + حالة الدفع + ملاحظات داخلية -->
-                    <div class="order-meta-grid">
-                        <div>
-                            <label style="font-size:0.74rem; color:var(--accent); font-weight:800; display:block; margin-bottom:3px;">👨‍💻 مين شغال عليه:</label>
-                            <select class="meta-control" onchange="updateOrderMeta('${safeId}', 'assigned_to', this.value)">
-                                <option value="" ${!worker ? 'selected' : ''}>⚪ غير محدد</option>
-                                <option value="عبدو" ${worker === 'عبدو' ? 'selected' : ''}>👨‍💻 عبدو</option>
-                                <option value="محمود" ${worker === 'محمود' ? 'selected' : ''}>👨‍💻 محمود</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label style="font-size:0.74rem; color:var(--accent); font-weight:800; display:block; margin-bottom:3px;">💳 حالة الدفع:</label>
-                            <select class="meta-control" onchange="updateOrderMeta('${safeId}', 'payment_status', this.value)">
-                                <option value="لم يُدفع بعد" ${payStatus === 'لم يُدفع بعد' ? 'selected' : ''}>⏳ لم يُدفع بعد</option>
-                                <option value="عربون مدفوع" ${payStatus === 'عربون مدفوع' ? 'selected' : ''}>🟡 عربون مدفوع (50%)</option>
-                                <option value="مدفوع بالكامل" ${payStatus === 'مدفوع بالكامل' ? 'selected' : ''}>🟢 مدفوع بالكامل</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label style="font-size:0.74rem; color:var(--accent); font-weight:800; display:block; margin-bottom:3px;">📝 ملاحظات داخلية (للإدارة فقط):</label>
-                            <input type="text" class="meta-control" value="${internalNotes}" placeholder="اكتب ملاحظة واضغط Enter أو اخرج..." onblur="updateOrderMeta('${safeId}', 'internal_notes', this.value)" onkeydown="if(event.key==='Enter') this.blur()">
-                        </div>
+                    <!-- Clean Button Groups for Assigning & Payment -->
+                    <div class="quick-btn-group">
+                        <span>مين شغال:</span>
+                        <button class="btn-sub-action ${worker === 'عبدو' ? 'selected' : ''}" onclick="updateOrderMeta('${safeId}', 'assigned_to', 'عبدو')">👨‍💻 عبدو</button>
+                        <button class="btn-sub-action ${worker === 'محمود' ? 'selected' : ''}" onclick="updateOrderMeta('${safeId}', 'assigned_to', 'محمود')">👨‍💻 محمود</button>
+                        <button class="btn-sub-action ${!worker ? 'selected' : ''}" onclick="updateOrderMeta('${safeId}', 'assigned_to', '')">⚪ إلغاء</button>
+                    </div>
+
+                    <div class="quick-btn-group">
+                        <span>الدفع:</span>
+                        <button class="btn-sub-action ${payStatus === 'لم يُدفع بعد' ? 'selected' : ''}" onclick="updateOrderMeta('${safeId}', 'payment_status', 'لم يُدفع بعد')">⏳ لم يُدفع</button>
+                        <button class="btn-sub-action ${payStatus === 'عربون مدفوع' ? 'selected' : ''}" onclick="updateOrderMeta('${safeId}', 'payment_status', 'عربون مدفوع')">🟡 عربون (50%)</button>
+                        <button class="btn-sub-action ${payStatus === 'مدفوع بالكامل' ? 'selected' : ''}" onclick="updateOrderMeta('${safeId}', 'payment_status', 'مدفوع بالكامل')">🟢 مدفوع كلياً</button>
                     </div>
 
                     <div class="card-bottom">
@@ -827,9 +794,9 @@
             const item = allOrdersCache.find(o => String(o.id) === String(id));
             if (item) item[field] = value;
             adminToast('✅ تم حفظ التعديل');
+            applyOrdersFilter();
         }
 
-        /* تحديث حالة الطلب + إرسال إشعار تلقائي للعميل عند "نعمل عليه" أو "تم الإنجاز" */
         async function updateOrderStatus(id, newStatus, clientPhone, orderCode) {
             const { error } = await _supabase.from('orders').update({ status: newStatus }).eq('id', id);
             if (error) { alert('❌ فشل تحديث الحالة: ' + error.message); return; }
@@ -839,8 +806,8 @@
                     ? `⚙️ بدأنا العمل على طلبك (${orderCode})`
                     : `🎉 تم إنجاز طلبك بنجاح (${orderCode})!`;
                 const body = newStatus === 'نعمل عليه'
-                    ? 'فريق MA Code بدأ حالياً في تنفيذ وتصميم موقعك. سنوافيك بالتحديثات أولاً بأول.'
-                    : 'مشروعك أصبح جاهزاً! تواصل معنا عبر الواتساب للمعاينة النهائية والاستلام.';
+                    ? 'فريق MA Code بدأ حالياً في تنفيذ موقعك. سنوافيك بالتحديثات.'
+                    : 'مشروعك أصبح جاهزاً! تواصل معنا عبر الواتساب للاستلام.';
                 await _supabase.from('notifications').insert([{
                     id: Date.now().toString(),
                     target_phone: clientPhone,
@@ -849,17 +816,13 @@
                     sent_at: new Date().toLocaleString('ar-EG')
                 }]);
             }
-            adminToast(`✅ تم تغيير الحالة إلى "${newStatus}" وإشعار العميل!`);
+            adminToast(`✅ تم تغيير الحالة إلى "${newStatus}"!`);
             renderQueueOrders();
         }
 
-        /* ========== تصدير إكسل CSV + نسخة احتياطية كاملة JSON ========== */
         function exportOrdersCSV() {
-            if (!allOrdersCache.length) {
-                adminToast('لا توجد طلبات لتصديرها حالياً.');
-                return;
-            }
-            const headers = ['رقم الطلب', 'الاسم', 'الهاتف', 'الحالة', 'المسؤول', 'حالة الدفع', 'التفاصيل', 'رابط الفويس', 'رابط الصورة', 'ملاحظات داخلية', 'التاريخ'];
+            if (!allOrdersCache.length) { adminToast('لا توجد طلبات لتصديرها.'); return; }
+            const headers = ['رقم الطلب', 'الاسم', 'الهاتف', 'الحالة', 'المسؤول', 'حالة الدفع', 'التفاصيل', 'التاريخ'];
             const rows = allOrdersCache.map(o => [
                 o.order_code || o.id,
                 o.name || '',
@@ -868,9 +831,6 @@
                 o.assigned_to || '',
                 o.payment_status || '',
                 (o.desc || '').replace(/\n/g, ' '),
-                o.audioUrl || '',
-                o.imgUrl || '',
-                (o.internal_notes || '').replace(/\n/g, ' '),
                 o.timestamp ? new Date(Number(o.timestamp)).toLocaleString('ar-EG') : ''
             ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
 
@@ -882,7 +842,7 @@
             a.download = `MA_Code_Orders_${new Date().toISOString().slice(0,10)}.csv`;
             a.click();
             URL.revokeObjectURL(url);
-            adminToast('📊 تم تصدير ملف الإكسل (CSV) بنجاح!');
+            adminToast('📊 تم تصدير ملف الإكسل بنجاح!');
         }
 
         async function exportFullBackup() {
@@ -911,10 +871,9 @@
             a.download = `MA_Code_Full_Backup_${new Date().toISOString().slice(0,10)}.json`;
             a.click();
             URL.revokeObjectURL(url);
-            adminToast('💾 تم تحميل النسخة الاحتياطية الكاملة بنجاح!');
+            adminToast('💾 تم تحميل النسخة الاحتياطية بنجاح!');
         }
 
-        /* ========== باقي الأقسام (الحسابات، الأعمال، الفيديو، الإشعارات، التقييمات، البلوك، الخدمات) ========== */
         async function renderAddedAccounts() {
             const container = document.getElementById('accounts-container');
             const { data: accounts } = await _supabase.from('accounts').select('*');
@@ -927,7 +886,7 @@
                             <div class="client-info">
                                 <strong>اسم الحساب:</strong> ${escapeHtml(acc.name || 'بدون اسم')}<br>
                                 <strong>رقم الهاتف:</strong> ${escapeHtml(acc.phone)}<br>
-                                <strong>العمر:</strong> ${escapeHtml(acc.age || 'غير محدد')} | <strong>التسجيل:</strong> ${escapeHtml(acc.regDate || 'حديث')}
+                                <strong>العمر:</strong> ${escapeHtml(acc.age || 'غير محدد')}
                             </div>
                         </div>
                         <div style="display:flex; justify-content:flex-end; gap:6px; border-top:1px solid var(--border); padding-top:12px;">
@@ -1171,7 +1130,7 @@
             renderServices();
             document.getElementById('new-service-name').value = '';
             document.getElementById('new-service-price').value = '';
-            adminToast('✅ تمت إضافة الخدمة ونشرها في الموقع!');
+            adminToast('✅ تمت إضافة الخدمة ونشرها!');
         }
 
         async function deleteService(id) {
@@ -1181,7 +1140,6 @@
             }
         }
 
-        /* Canvas Binary Effect */
         const canvas = document.getElementById('binary-canvas');
         const ctx = canvas.getContext('2d');
         canvas.width = window.innerWidth;
