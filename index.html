@@ -280,14 +280,6 @@
                 </select>
             </div>
 
-            <div class="section-bar" style="margin-top:4px;">
-                <div class="section-title"><i class="fa-solid fa-user-check"></i> طلبات الحسابات على الموقع <span id="live-orders-count" style="font-size:0.78rem; color:var(--text-muted); font-weight:700;"></span></div>
-            </div>
-            <div id="live-orders-container">جارٍ تحميل طلبات الحسابات...</div>
-
-            <div class="section-bar" style="margin-top:18px;">
-                <div class="section-title"><i class="fa-solid fa-inbox"></i> طلبات نموذج الموقع القديم</div>
-            </div>
             <div id="queue-container">جارٍ تحميل الطلبات من السحاب...</div>
         </div>
 
@@ -706,24 +698,98 @@
         }
 
         let liveOrdersCache = [];
+        let unifiedOrders = [];
+
+        function normCode(v) { return String(v || '').trim().toUpperCase(); }
+
+        function legacyOrderCode(o) {
+            const m = String(o.desc || '').match(/ORD-[A-Za-z0-9]+/);
+            return String(o.order_code || (m ? m[0] : '')).trim();
+        }
+
+        function buildUnifiedOrders() {
+            const rows = [];
+            const seen = new Set();
+
+            /* طلبات الحسابات الأول، لأنها الأدق والأحدث */
+            liveOrdersCache.forEach(o => {
+                const code = normCode(o.code);
+                if (code) seen.add(code);
+                rows.push({
+                    source: 'customer_orders',
+                    id: o.id,
+                    code: o.code || '—',
+                    name: o.name || '',
+                    phone: o.phone || '',
+                    pkg: o.package || '',
+                    type: o.project_type || '',
+                    price: (o.price === null || o.price === undefined || o.price === '') ? null : Number(o.price),
+                    notes: o.notes || '',
+                    status: o.status || 'جديد',
+                    ts: o.created_at ? (new Date(o.created_at).getTime() || 0) : 0,
+                    dateText: o.created_at ? new Date(o.created_at).toLocaleString('ar-EG') : '',
+                    desc: '',
+                    avatar: '',
+                    audioUrl: '',
+                    imgUrl: '',
+                    assigned: '',
+                    payment: ''
+                });
+            });
+
+            /* الطلبات القديمة، وأي طلب موجود في الجدولين يظهر مرة واحدة بس */
+            allOrdersCache.forEach(o => {
+                const code = legacyOrderCode(o);
+                if (code && seen.has(normCode(code))) return;
+                if (code) seen.add(normCode(code));
+                const parts = String(o.desc || '').split('|').map(x => x.trim());
+                const ts = orderTimeMs(o);
+                rows.push({
+                    source: 'orders',
+                    id: o.id,
+                    code: code || ('#' + o.id),
+                    name: o.name || '',
+                    phone: o.phone || '',
+                    pkg: parts[0] || '',
+                    type: parts[1] || '',
+                    price: (o.price === null || o.price === undefined || o.price === '') ? null : Number(o.price),
+                    notes: o.notes || '',
+                    status: o.status || 'جديد',
+                    ts: ts,
+                    dateText: ts ? new Date(ts).toLocaleString('ar-EG') : '',
+                    desc: o.desc || '',
+                    avatar: o.avatar || '',
+                    audioUrl: o.audioUrl || '',
+                    imgUrl: o.imgUrl || '',
+                    assigned: o.assigned_to || '',
+                    payment: o.payment_status || ''
+                });
+            });
+
+            rows.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+            return rows;
+        }
 
         async function renderQueueOrders() {
             const container = document.getElementById('queue-container');
+            if (!container) return;
             container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px;">جارٍ الجلب من السحاب...</div>`;
 
             const [legacyRes, liveRes] = await Promise.all([
-                _supabase.from('orders').select('*').order('timestamp', { ascending: true }),
-                _supabase.from('customer_orders').select('*').order('created_at', { ascending: false })
+                _supabase.from('orders').select('*'),
+                _supabase.from('customer_orders').select('*')
             ]);
 
             allOrdersCache = (!legacyRes.error && legacyRes.data) ? legacyRes.data : [];
             liveOrdersCache = (!liveRes.error && liveRes.data) ? liveRes.data : [];
             if (liveRes.error) console.warn('customer_orders:', liveRes.error.message);
-            updateDashboardCounters(allOrdersCache.concat(liveOrdersCache));
+
+            unifiedOrders = buildUnifiedOrders();
+            updateDashboardCounters(unifiedOrders.map(r => ({ timestamp: r.ts, status: r.status })));
             applyOrdersFilter();
         }
 
-        function liveStatusClass(st) {
+        function statusClassOf(st) {
             if (st === 'نعمل عليه') return 'status-working';
             if (st === 'مقبول' || st === 'تم الإنجاز') return 'status-accepted';
             if (st === 'مرفوض') return 'status-rejected';
@@ -739,62 +805,26 @@
             window.open(`https://wa.me/${intl}?text=${encodeURIComponent(msg)}`, '_blank');
         }
 
-        function renderLiveOrders() {
-            const container = document.getElementById('live-orders-container');
-            if (!container) return;
-            const q = (document.getElementById('order-search-input')?.value || '').trim().toLowerCase();
-            const statusFilter = document.getElementById('order-status-filter')?.value || 'active_only';
+        function findOrder(source, id) {
+            return unifiedOrders.find(r => r.source === source && String(r.id) === String(id));
+        }
 
-            let rows = liveOrdersCache.slice();
-            if (statusFilter === 'active_only') rows = rows.filter(o => o.status !== 'تم الإنجاز');
-            else if (statusFilter !== 'all') rows = rows.filter(o => (o.status || 'جديد') === statusFilter);
-            if (q) rows = rows.filter(o => [o.code, o.name, o.phone, o.package, o.project_type, o.notes]
-                .some(v => String(v || '').toLowerCase().includes(q)));
+        function setOrderStatusAction(source, id, status) {
+            const rec = findOrder(source, id);
+            if (!rec) { adminToast('الطلب مش موجود، حدّث القائمة'); return; }
+            if (rec.source === 'customer_orders') updateLiveOrderStatus(rec.id, status, rec.phone, rec.code);
+            else updateOrderStatus(rec.id, status, rec.phone, rec.code);
+        }
 
-            const counter = document.getElementById('live-orders-count');
-            if (counter) counter.textContent = `(${rows.length})`;
-
-            if (!rows.length) {
-                container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:18px;">مفيش طلبات حسابات مطابقة</div>`;
-                return;
-            }
-
-            container.innerHTML = rows.map(o => {
-                const code = escapeHtml(o.code || '—');
-                const st = o.status || 'جديد';
-                const price = (o.price === null || o.price === undefined || o.price === '')
-                    ? '—' : `${Number(o.price).toLocaleString('ar-EG')} ج`;
-                const date = o.created_at ? new Date(o.created_at).toLocaleString('ar-EG') : '—';
-                return `
-                <div class="order-card">
-                    <div class="card-top">
-                        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                            <span style="font-family:monospace; color:var(--accent); font-weight:900; font-size:0.92rem;">${code}</span>
-                            <span style="background:rgba(16,185,129,0.15); color:#4ade80; border:1px solid #4ade80; padding:2px 8px; border-radius:6px; font-size:0.7rem; font-weight:800;">حساب مسجّل</span>
-                        </div>
-                        <div class="status-badge ${liveStatusClass(st)}">${escapeHtml(st)}</div>
-                    </div>
-                    <div class="client-info" style="margin-top:8px;">
-                        <strong>العميل:</strong> ${escapeHtml(o.name || '—')}<br>
-                        <strong>الهاتف:</strong> <span style="font-family:monospace;">${escapeHtml(o.phone || '—')}</span><br>
-                        <strong>الباقة:</strong> ${escapeHtml(o.package || '—')}<br>
-                        <strong>نوع المشروع:</strong> ${escapeHtml(o.project_type || '—')}<br>
-                        <strong>السعر:</strong> <span style="color:var(--accent-green); font-weight:800;">${price}</span><br>
-                        <strong>التاريخ:</strong> ${escapeHtml(date)}
-                    </div>
-                    ${o.notes ? `<div class="order-details-box"><strong>ملاحظات:</strong> ${escapeHtml(o.notes)}</div>` : ''}
-                    <div class="card-bottom">
-                        <div class="action-btns-group">
-                            <button class="btn-card-action btn-working" onclick="updateLiveOrderStatus('${escapeHtml(o.id)}', 'نعمل عليه', '${escapeHtml(o.phone || '')}', '${code}')"><i class="fa-solid fa-spinner"></i> نعمل عليه</button>
-                            <button class="btn-card-action btn-accept" onclick="updateLiveOrderStatus('${escapeHtml(o.id)}', 'تم الإنجاز', '${escapeHtml(o.phone || '')}', '${code}')"><i class="fa-solid fa-check"></i> إنجاز</button>
-                            <button class="btn-card-action btn-reject" onclick="updateLiveOrderStatus('${escapeHtml(o.id)}', 'مرفوض', '${escapeHtml(o.phone || '')}', '${code}')"><i class="fa-solid fa-xmark"></i> رفض</button>
-                        </div>
-                        <div class="action-btns-group">
-                            <button class="btn-card-action btn-wa-a" onclick="waOrder('${escapeHtml(o.phone || '')}', '${code}')"><i class="fa-brands fa-whatsapp"></i> واتساب</button>
-                        </div>
-                    </div>
-                </div>`;
-            }).join('');
+        async function deleteAnyOrder(source, id) {
+            const rec = findOrder(source, id);
+            if (!rec) return;
+            if (!confirm(`حذف الطلب ${rec.code}؟`)) return;
+            const table = rec.source === 'customer_orders' ? 'customer_orders' : 'orders';
+            const { error } = await _supabase.from(table).delete().eq('id', rec.id);
+            if (error) { adminToast('❌ تعذر الحذف: ' + error.message); return; }
+            adminToast('🗑️ تم حذف الطلب');
+            renderQueueOrders();
         }
 
         async function updateLiveOrderStatus(id, newStatus, clientPhone, orderCode) {
@@ -816,132 +846,82 @@
         }
 
         function applyOrdersFilter() {
-            renderLiveOrders();
             const container = document.getElementById('queue-container');
+            if (!container) return;
             const q = (document.getElementById('order-search-input')?.value || '').trim().toLowerCase();
             const statusFilter = document.getElementById('order-status-filter')?.value || 'active_only';
             const workerFilter = document.getElementById('order-worker-filter')?.value || 'all';
 
-            let filtered = [...allOrdersCache];
+            let rows = unifiedOrders.slice();
 
-            if (statusFilter === 'active_only') {
-                filtered = filtered.filter(o => o.status !== 'تم الإنجاز');
-            } else if (statusFilter !== 'all') {
-                filtered = filtered.filter(o => (o.status || 'جديد') === statusFilter);
-            }
+            if (statusFilter === 'active_only') rows = rows.filter(r => r.status !== 'تم الإنجاز');
+            else if (statusFilter !== 'all') rows = rows.filter(r => (r.status || 'جديد') === statusFilter);
 
-            if (workerFilter === 'unassigned') {
-                filtered = filtered.filter(o => !o.assigned_to);
-            } else if (workerFilter !== 'all') {
-                filtered = filtered.filter(o => o.assigned_to === workerFilter);
-            }
+            if (workerFilter === 'unassigned') rows = rows.filter(r => !r.assigned);
+            else if (workerFilter !== 'all') rows = rows.filter(r => r.assigned === workerFilter);
 
             if (q) {
-                filtered = filtered.filter(o =>
-                    String(o.name || '').toLowerCase().includes(q) ||
-                    String(o.phone || '').toLowerCase().includes(q) ||
-                    String(o.order_code || '').toLowerCase().includes(q) ||
-                    String(o.desc || '').toLowerCase().includes(q)
-                );
+                rows = rows.filter(r => [r.code, r.name, r.phone, r.pkg, r.type, r.notes, r.desc]
+                    .some(v => String(v || '').toLowerCase().includes(q)));
             }
 
-            container.innerHTML = '';
-            if (!filtered.length) {
+            if (!rows.length) {
                 container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:30px;">لا توجد طلبات مطابقة للبحث</div>`;
                 return;
             }
 
-            filtered.forEach((order, index) => {
+            container.innerHTML = rows.map((r, index) => {
                 const queueNumber = index + 1;
-                const card = document.createElement('div');
-                card.className = `order-card ${queueNumber === 1 ? 'first-in-queue' : ''}`;
-
-                let statusBadgeClass = 'status-pending';
-                if (order.status === 'نعمل عليه') statusBadgeClass = 'status-working';
-                if (order.status === 'مقبول' || order.status === 'تم الإنجاز') statusBadgeClass = 'status-accepted';
-                if (order.status === 'مرفوض') statusBadgeClass = 'status-rejected';
-                if (order.status === 'محظور') statusBadgeClass = 'status-blocked';
-
-                const safeName = escapeHtml(order.name || 'عميل');
-                const safeDesc = escapeHtml(order.desc || 'لا يوجد وصف نصي');
-                const safePhone = escapeHtml(order.phone);
-                const safeId = escapeHtml(order.id);
-                const codeMatch = String(order.desc || '').match(/ORD-\d+/);
-                const orderCode = escapeHtml(order.order_code || (codeMatch ? codeMatch[0] : `#${order.id}`));
-                const worker = order.assigned_to || '';
-                const payStatus = order.payment_status || 'لم يُدفع بعد';
-
-                card.innerHTML = `
+                const price = (r.price === null || r.price === undefined || Number.isNaN(r.price))
+                    ? '—' : `${Number(r.price).toLocaleString('ar-EG')} ج`;
+                const safeSource = r.source === 'customer_orders' ? 'customer_orders' : 'orders';
+                const safeId = escapeHtml(r.id);
+                const safePhone = escapeHtml(r.phone || '');
+                const codeText = escapeHtml(r.code);
+                return `
+                <div class="order-card ${queueNumber === 1 ? 'first-in-queue' : ''}">
                     <div class="card-top">
                         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                            <div class="queue-badge ${queueNumber === 1 ? 'priority-1' : ''}">
-                                ${queueNumber === 1 ? '🔴 الأول (#1)' : 'الدور #' + queueNumber}
-                            </div>
-                            <span style="font-family:monospace; color:var(--accent); font-weight:900; font-size:0.85rem;">${orderCode}</span>
-                            ${worker ? `<span style="background:rgba(16,185,129,0.18); color:#4ade80; border:1px solid #4ade80; padding:2px 8px; border-radius:6px; font-size:0.72rem; font-weight:800;">👨‍💻 ${escapeHtml(worker)}</span>` : ''}
+                            <div class="queue-badge ${queueNumber === 1 ? 'priority-1' : ''}">${queueNumber === 1 ? '🔴 الأول (#1)' : 'الدور #' + queueNumber}</div>
+                            <span style="font-family:monospace; color:var(--accent); font-weight:900; font-size:0.9rem;">${codeText}</span>
+                            ${r.assigned ? `<span style="background:rgba(16,185,129,0.18); color:#4ade80; border:1px solid #4ade80; padding:2px 8px; border-radius:6px; font-size:0.72rem; font-weight:800;">👨‍💻 ${escapeHtml(r.assigned)}</span>` : ''}
                         </div>
-                        <div class="status-badge ${statusBadgeClass}">${escapeHtml(order.status || 'جديد')}</div>
+                        <div class="status-badge ${statusClassOf(r.status)}">${escapeHtml(r.status)}</div>
                     </div>
 
                     <div class="client-header-flex">
-                        <img src="${escapeHtml(order.avatar || 'https://via.placeholder.com/50')}" class="client-avatar" alt="سيلفي" onclick="window.open(this.src)">
+                        ${r.avatar ? `<img src="${escapeHtml(r.avatar)}" class="client-avatar" alt="سيلفي" onclick="window.open(this.src)">` : ''}
                         <div class="client-info">
-                            <strong>العميل:</strong> ${safeName} <br>
-                            <strong>الهاتف:</strong> <span style="font-family:monospace;">${safePhone}</span>
+                            <strong>العميل:</strong> ${escapeHtml(r.name || '—')}<br>
+                            <strong>الهاتف:</strong> <span style="font-family:monospace;">${safePhone || '—'}</span><br>
+                            <strong>الباقة:</strong> ${escapeHtml(r.pkg || '—')}<br>
+                            <strong>نوع المشروع:</strong> ${escapeHtml(r.type || '—')}<br>
+                            <strong>السعر:</strong> <span style="color:var(--accent-green); font-weight:800;">${price}</span><br>
+                            <strong>التاريخ:</strong> ${escapeHtml(r.dateText || '—')}
                         </div>
                     </div>
 
-                    <div class="order-details-box">
-                        <strong>التفاصيل:</strong> ${safeDesc}
-                    </div>
-
-                    <div class="attachments-box">
+                    ${r.notes ? `<div class="order-details-box"><strong>ملاحظات:</strong> ${escapeHtml(r.notes)}</div>` : ''}
+                    ${r.desc ? `<div class="order-details-box"><strong>التفاصيل:</strong> ${escapeHtml(r.desc)}</div>` : ''}
+                    ${(r.audioUrl || r.imgUrl) ? `<div class="attachments-box">
                         <div class="attachments-title"><i class="fa-solid fa-paperclip"></i> المرفقات:</div>
-                        ${order.audioUrl ? `<audio controls class="audio-player"><source src="${escapeHtml(order.audioUrl)}" type="audio/webm"></audio>` : '<div style="font-size:0.75rem; color:var(--text-muted);">⚪ لا يوجد فويس.</div>'}
-                        ${order.imgUrl ? `<img src="${escapeHtml(order.imgUrl)}" class="attached-img" onclick="window.open(this.src)">` : '<div style="font-size:0.75rem; color:var(--text-muted);">⚪ لا توجد صورة.</div>'}
-                    </div>
-
-                    <div class="quick-btn-group">
-                        <span>مين شغال:</span>
-                        <button class="btn-sub-action ${worker === 'عبدو' ? 'selected' : ''}" onclick="updateOrderMeta('${safeId}', 'assigned_to', 'عبدو')">عبدو</button>
-                        <button class="btn-sub-action ${worker === 'محمود' ? 'selected' : ''}" onclick="updateOrderMeta('${safeId}', 'assigned_to', 'محمود')">محمود</button>
-                        <button class="btn-sub-action ${!worker ? 'selected' : ''}" onclick="updateOrderMeta('${safeId}', 'assigned_to', '')">إلغاء</button>
-                    </div>
-
-                    <div class="quick-btn-group">
-                        <span>الدفع:</span>
-                        <button class="btn-sub-action ${payStatus === 'لم يُدفع بعد' ? 'selected' : ''}" onclick="updateOrderMeta('${safeId}', 'payment_status', 'لم يُدفع بعد')">لم يُدفع</button>
-                        <button class="btn-sub-action ${payStatus === 'عربون مدفوع' ? 'selected' : ''}" onclick="updateOrderMeta('${safeId}', 'payment_status', 'عربون مدفوع')">عربون 50%</button>
-                        <button class="btn-sub-action ${payStatus === 'مدفوع بالكامل' ? 'selected' : ''}" onclick="updateOrderMeta('${safeId}', 'payment_status', 'مدفوع بالكامل')">مدفوع</button>
-                    </div>
+                        ${r.audioUrl ? `<audio controls class="audio-player"><source src="${escapeHtml(r.audioUrl)}" type="audio/webm"></audio>` : ''}
+                        ${r.imgUrl ? `<img src="${escapeHtml(r.imgUrl)}" class="attached-img" onclick="window.open(this.src)">` : ''}
+                    </div>` : ''}
 
                     <div class="card-bottom">
                         <div class="action-btns-group">
-                            <button class="btn-card-action btn-working" onclick="updateOrderStatus('${safeId}', 'نعمل عليه', '${safePhone}', '${orderCode}')"><i class="fa-solid fa-spinner"></i> نعمل عليه</button>
-                            <button class="btn-card-action btn-accept" onclick="updateOrderStatus('${safeId}', 'تم الإنجاز', '${safePhone}', '${orderCode}')"><i class="fa-solid fa-check"></i> إنجاز</button>
-                            <button class="btn-card-action btn-reject" onclick="updateOrderStatus('${safeId}', 'مرفوض', '${safePhone}', '${orderCode}')"><i class="fa-solid fa-xmark"></i> رفض</button>
-                            <button class="btn-card-action btn-block" onclick="blockUser('${safePhone}', '${safeId}')"><i class="fa-solid fa-ban"></i> بلوك</button>
-                            <button class="btn-card-action btn-delete" onclick="deleteOrder('${safeId}')"><i class="fa-solid fa-trash"></i></button>
+                            <button class="btn-card-action btn-working" onclick="setOrderStatusAction('${safeSource}', '${safeId}', 'نعمل عليه')"><i class="fa-solid fa-spinner"></i> نعمل عليه</button>
+                            <button class="btn-card-action btn-accept" onclick="setOrderStatusAction('${safeSource}', '${safeId}', 'تم الإنجاز')"><i class="fa-solid fa-check"></i> إنجاز</button>
+                            <button class="btn-card-action btn-reject" onclick="setOrderStatusAction('${safeSource}', '${safeId}', 'مرفوض')"><i class="fa-solid fa-xmark"></i> رفض</button>
+                            <button class="btn-card-action btn-delete" onclick="deleteAnyOrder('${safeSource}', '${safeId}')"><i class="fa-solid fa-trash"></i></button>
                         </div>
                         <div class="action-btns-group">
-                            <button class="btn-card-action btn-wa-a wa-btn-action" data-phone="${phone1}" data-q="${queueNumber}" data-name="${order.name || 'عميل'}" data-desc="${order.desc || 'بدون وصف'}"><i class="fa-brands fa-whatsapp"></i> عبدو</button>
-                            <button class="btn-card-action btn-wa-m wa-btn-action" data-phone="${phone2}" data-q="${queueNumber}" data-name="${order.name || 'عميل'}" data-desc="${order.desc || 'بدون وصف'}"><i class="fa-brands fa-whatsapp"></i> محمود</button>
+                            <button class="btn-card-action btn-wa-a" onclick="waOrder('${safePhone}', '${codeText}')"><i class="fa-brands fa-whatsapp"></i> واتساب</button>
                         </div>
                     </div>
-                `;
-                container.appendChild(card);
-            });
-
-            document.querySelectorAll('.wa-btn-action').forEach(btn => {
-                btn.onclick = function() {
-                    const phone = this.getAttribute('data-phone');
-                    const qNum = this.getAttribute('data-q');
-                    const cName = this.getAttribute('data-name');
-                    const cDesc = this.getAttribute('data-desc');
-                    const msg = `📌 طلب بالدور رقم (#${qNum}):\n👤 العميل: ${cName}\n📝 التفاصيل: ${cDesc}`;
-                    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
-                };
-            });
+                </div>`;
+            }).join('');
         }
 
         async function updateOrderMeta(id, field, value) {
