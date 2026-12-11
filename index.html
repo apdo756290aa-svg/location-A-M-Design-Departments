@@ -519,6 +519,8 @@
                 });
         }
 
+        let adminEmail = '';
+
         async function verifyAdminAndProceed(email) {
             /* الأدمن بيتأكد من user_id الأول (أقوى من الإيميل)، والإيميل احتياطي بس */
             const { data: { session } } = await _supabase.auth.getSession();
@@ -532,6 +534,7 @@
                 const { data: byMail } = await _supabase.from('admins').select('id, email').eq('email', email).limit(1);
                 isAdmin = !!(byMail && byMail.length);
             }
+            if (isAdmin) adminEmail = email || ((session && session.user && session.user.email) || '');
             if (!isAdmin) {
                 await _supabase.auth.signOut();
                 document.getElementById('auth-modal').style.display = 'flex';
@@ -1021,6 +1024,7 @@
         }
 
         let accountsCache = [];
+        let blockedCache = [];
 
         function phoneDigits(s) {
             return String(s || '').replace(/\D/g, '').replace(/^20/, '0');
@@ -1031,10 +1035,11 @@
             if (!container) return;
             container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px;">جارٍ تحميل حسابات العملاء من السحاب...</div>`;
 
-            const [profRes, liveRes, legacyRes] = await Promise.all([
+            const [profRes, liveRes, legacyRes, blockRes] = await Promise.all([
                 _supabase.from('profiles').select('*').order('created_at', { ascending: false }),
                 _supabase.from('customer_orders').select('user_id, phone, price, status, created_at'),
-                _supabase.from('orders').select('user_id, phone, timestamp')
+                _supabase.from('orders').select('user_id, phone, timestamp'),
+                _supabase.from('blocked_users').select('id, phone')
             ]);
 
             if (profRes.error) {
@@ -1045,6 +1050,7 @@
             const profiles = profRes.data || [];
             const liveOrders = (!liveRes.error && liveRes.data) ? liveRes.data : [];
             const legacyOrders = (!legacyRes.error && legacyRes.data) ? legacyRes.data : [];
+            blockedCache = (!blockRes.error && blockRes.data) ? blockRes.data : [];
 
             accountsCache = profiles.map(p => {
                 const mine = liveOrders.filter(o => o.user_id === p.id);
@@ -1073,6 +1079,8 @@
 
             container.innerHTML = rows.map(acc => {
                 const joined = acc.created_at ? new Date(acc.created_at).toLocaleString('ar-EG') : '—';
+                const accDigits = phoneDigits(acc.whatsapp);
+                const blockedRow = accDigits ? blockedCache.find(b => phoneDigits(b.phone) === accDigits) : null;
                 const avatar = acc.avatar_url || 'https://via.placeholder.com/50';
                 const phone = acc.whatsapp || '';
                 return `
@@ -1089,15 +1097,52 @@
                     <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
                         <span class="status-badge status-working">طلباته: ${acc.orders_count}</span>
                         ${acc.spend ? `<span class="status-badge status-accepted">إجمالي طلباته: ${Number(acc.spend).toLocaleString('ar-EG')} ج</span>` : ''}
+                        ${blockedRow ? `<span class="status-badge status-rejected">🚫 محظور</span>` : ''}
                     </div>
                     ${acc.bio ? `<div class="order-details-box" style="margin-top:10px;"><strong>نبذة:</strong> ${escapeHtml(acc.bio)}</div>` : ''}
                     <div style="display:flex; justify-content:flex-end; gap:6px; border-top:1px solid var(--border); padding-top:12px; margin-top:10px; flex-wrap:wrap;">
                         <button class="btn-card-action btn-wa-a" onclick="waOrder('${escapeHtml(phone)}', 'حساب')"><i class="fa-brands fa-whatsapp"></i> واتساب</button>
                         <button class="btn-card-action" onclick="showAccountOrders('${escapeHtml(phone)}')"><i class="fa-solid fa-receipt" style="color:var(--accent);"></i> طلباته</button>
                         <button class="btn-card-action" onclick="sendDirectNotificationToAccount('${escapeHtml(phone)}')"><i class="fa-solid fa-bell"></i> إشعار خاص</button>
+                        ${blockedRow
+                            ? `<button class="btn-card-action" onclick="unblockAccount('${escapeHtml(phone)}')"><i class="fa-solid fa-unlock" style="color:var(--accent-green);"></i> إلغاء الحظر</button>`
+                            : `<button class="btn-card-action btn-reject" onclick="blockAccount('${escapeHtml(phone)}')"><i class="fa-solid fa-ban"></i> حظر</button>`}
+                        <button class="btn-card-action btn-delete" onclick="deleteAccount('${escapeHtml(phone)}', '${escapeHtml(acc.name || '')}')"><i class="fa-solid fa-trash"></i> حذف</button>
                     </div>
                 </div>`;
             }).join('');
+        }
+
+        async function blockAccount(phone) {
+            const digits = phoneDigits(phone);
+            if (!digits) { adminToast('مفيش رقم للحساب'); return; }
+            if (!confirm(`حظر الرقم ${phone}؟`)) return;
+            const { error } = await _supabase.from('blocked_users').insert([{ phone: digits, blocked_by: adminEmail || 'admin' }]);
+            if (error) { adminToast('❌ تعذر الحظر: ' + error.message); return; }
+            adminToast('🚫 تم حظر الرقم');
+            renderAddedAccounts();
+        }
+
+        async function unblockAccount(phone) {
+            const digits = phoneDigits(phone);
+            const row = blockedCache.find(b => phoneDigits(b.phone) === digits);
+            if (!row) { adminToast('الرقم مش محظور'); return; }
+            if (!confirm(`إلغاء حظر ${phone}؟`)) return;
+            const { error } = await _supabase.from('blocked_users').delete().eq('id', row.id);
+            if (error) { adminToast('❌ تعذر إلغاء الحظر: ' + error.message); return; }
+            adminToast('✅ تم إلغاء الحظر');
+            renderAddedAccounts();
+        }
+
+        async function deleteAccount(phone, name) {
+            const digits = phoneDigits(phone);
+            if (!digits) { adminToast('مفيش رقم للحساب'); return; }
+            const label = name ? `${name} (${phone})` : phone;
+            if (!confirm(`حذف حساب ${label} نهائياً؟\nهيتسجّل الرقم في سجل الحذف، وأي محاولة دخول بعده هتقوله إن الحساب اتحذف.`)) return;
+            const { data, error } = await _supabase.rpc('admin_delete_account', { p_phone: digits });
+            if (error) { adminToast('❌ تعذر الحذف: ' + error.message); return; }
+            adminToast('🗑️ تم حذف الحساب');
+            renderAddedAccounts();
         }
 
         function showAccountOrders(phone) {
