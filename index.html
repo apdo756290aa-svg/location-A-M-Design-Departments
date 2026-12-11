@@ -1275,8 +1275,9 @@
                 : data.map(r => `
                     <div class="info-card" style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
                         <div>
-                            <strong style="color:var(--accent);">${escapeHtml(r.author_name || 'عميل')} (${'⭐'.repeat(Number(r.rating) || 5)})</strong>
+                            <strong style="color:var(--accent);">${escapeHtml(r.client_name || 'عميل')} (${'⭐'.repeat(Math.max(1, Math.min(5, Number(r.rating) || 5)))})</strong>
                             <p style="font-size:0.88rem; margin-top:4px;">${escapeHtml(r.comment || '')}</p>
+                            <div style="font-size:0.74rem; color:var(--text-muted); margin-top:6px;">${escapeHtml(r.client_phone || '')}${r.created_at ? ' • ' + new Date(r.created_at).toLocaleString('ar-EG') : ''}</div>
                         </div>
                         <button class="btn-card-action btn-delete" onclick="deleteReview('${escapeHtml(r.id)}')"><i class="fa-solid fa-trash"></i></button>
                     </div>`).join('');
