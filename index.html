@@ -239,7 +239,7 @@
         <!-- Navigation Pills Bar -->
         <div class="pills-bar">
             <button class="pill-btn active" onclick="switchTab('orders-view', this)"><i class="fa-solid fa-receipt"></i> الفويسات والطلبات</button>
-            <button class="pill-btn" onclick="switchTab('accounts-view', this)"><i class="fa-solid fa-user-plus"></i> الحسابات المضافة</button>
+            <button class="pill-btn" onclick="switchTab('accounts-view', this)"><i class="fa-solid fa-user-plus"></i> حسابات العملاء</button>
             <button class="pill-btn" onclick="switchTab('portfolio-view', this)"><i class="fa-solid fa-briefcase"></i> إدارة أعمالنا</button>
             <button class="pill-btn" onclick="switchTab('about-video-view', this)"><i class="fa-solid fa-video"></i> فيديو من نحن</button>
             <button class="pill-btn" onclick="switchTab('notifications-view', this)"><i class="fa-solid fa-bell"></i> الإشعارات</button>
@@ -280,14 +280,25 @@
                 </select>
             </div>
 
+            <div class="section-bar" style="margin-top:4px;">
+                <div class="section-title"><i class="fa-solid fa-user-check"></i> طلبات الحسابات على الموقع <span id="live-orders-count" style="font-size:0.78rem; color:var(--text-muted); font-weight:700;"></span></div>
+            </div>
+            <div id="live-orders-container">جارٍ تحميل طلبات الحسابات...</div>
+
+            <div class="section-bar" style="margin-top:18px;">
+                <div class="section-title"><i class="fa-solid fa-inbox"></i> طلبات نموذج الموقع القديم</div>
+            </div>
             <div id="queue-container">جارٍ تحميل الطلبات من السحاب...</div>
         </div>
 
         <!-- VIEW 2: ADDED ACCOUNTS -->
         <div id="accounts-view" class="tab-view">
             <div class="section-bar">
-                <div class="section-title"><i class="fa-solid fa-users-viewfinder"></i> سجل الحسابات المضافة للزبائن</div>
+                <div class="section-title"><i class="fa-solid fa-users-viewfinder"></i> حسابات العملاء المسجلين <span id="accounts-count" style="font-size:0.78rem; color:var(--text-muted); font-weight:700;"></span></div>
                 <button class="btn-action-main" onclick="renderAddedAccounts()"><i class="fa-solid fa-rotate-right"></i> تحديث</button>
+            </div>
+            <div class="filter-bar" style="grid-template-columns:1fr;">
+                <input type="text" id="account-search-input" class="filter-input" placeholder="🔍 ابحث بالاسم أو رقم الواتساب أو المدينة..." oninput="applyAccountsFilter()">
             </div>
             <div id="accounts-container">جارٍ تحميل الحسابات...</div>
         </div>
@@ -422,7 +433,7 @@
         </div>
         <ul class="drawer-nav-list">
             <li class="drawer-nav-item" onclick="switchTab('orders-view'); closeDrawer();"><i class="fa-solid fa-receipt"></i> فويسات والطلبات</li>
-            <li class="drawer-nav-item" onclick="switchTab('accounts-view'); closeDrawer();"><i class="fa-solid fa-user-plus"></i> الحسابات المضافة</li>
+            <li class="drawer-nav-item" onclick="switchTab('accounts-view'); closeDrawer();"><i class="fa-solid fa-user-plus"></i> حسابات العملاء</li>
             <li class="drawer-nav-item" onclick="switchTab('portfolio-view'); closeDrawer();"><i class="fa-solid fa-briefcase"></i> إدارة أعمالنا</li>
             <li class="drawer-nav-item" onclick="switchTab('about-video-view'); closeDrawer();"><i class="fa-solid fa-video"></i> فيديو من نحن</li>
             <li class="drawer-nav-item" onclick="switchTab('notifications-view'); closeDrawer();"><i class="fa-solid fa-bell"></i> الإشعارات</li>
@@ -496,6 +507,20 @@
                 .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, () => {
                     renderQueueOrders();
                 })
+                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'customer_orders' }, payload => {
+                    playAlertSound();
+                    const o = payload.new || {};
+                    adminToast(`🚨 طلب جديد من ${o.name || 'عميل'} — كود ${o.code || ''}`);
+                    renderQueueOrders();
+                })
+                .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'customer_orders' }, () => {
+                    renderQueueOrders();
+                })
+                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'profiles' }, payload => {
+                    const p = payload.new || {};
+                    adminToast(`👤 حساب جديد اتفتح: ${p.name || 'عميل'}`);
+                    renderAddedAccounts();
+                })
                 .subscribe(status => {
                     const lbl = document.getElementById('realtime-status-lbl');
                     if (lbl && status === 'SUBSCRIBED') lbl.textContent = '🟢 متصل لحظياً بالتنبيهات الصوتية';
@@ -503,8 +528,19 @@
         }
 
         async function verifyAdminAndProceed(email) {
-            const { data: adminCheck, error } = await _supabase.from('admins').select('*').eq('email', email).single();
-            if (error || !adminCheck) {
+            /* الأدمن بيتأكد من user_id الأول (أقوى من الإيميل)، والإيميل احتياطي بس */
+            const { data: { session } } = await _supabase.auth.getSession();
+            const uid = (session && session.user) ? session.user.id : null;
+            let isAdmin = false;
+            if (uid) {
+                const { data: byId } = await _supabase.from('admins').select('id, email').eq('user_id', uid).limit(1);
+                isAdmin = !!(byId && byId.length);
+            }
+            if (!isAdmin && email) {
+                const { data: byMail } = await _supabase.from('admins').select('id, email').eq('email', email).limit(1);
+                isAdmin = !!(byMail && byMail.length);
+            }
+            if (!isAdmin) {
                 await _supabase.auth.signOut();
                 document.getElementById('auth-modal').style.display = 'flex';
                 const err = document.getElementById('pass-error');
@@ -549,6 +585,7 @@
         function bootAdminDashboard() {
             loadSystemSettings();
             renderQueueOrders();
+            renderAddedAccounts();
             loadAccountsForNotifications();
             renderServices();
             initOrdersRealtime();
@@ -647,12 +684,18 @@
             return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
         }
 
+        function orderTimeMs(o) {
+            if (o && o.timestamp !== null && o.timestamp !== undefined && o.timestamp !== '') return Number(o.timestamp);
+            if (o && o.created_at) return new Date(o.created_at).getTime() || 0;
+            return 0;
+        }
+
         function updateDashboardCounters(orders) {
             const startOfToday = new Date();
             startOfToday.setHours(0, 0, 0, 0);
             const todayTs = startOfToday.getTime();
 
-            const todayCount = orders.filter(o => Number(o.timestamp || 0) >= todayTs).length;
+            const todayCount = orders.filter(o => orderTimeMs(o) >= todayTs).length;
             const workingCount = orders.filter(o => o.status === 'نعمل عليه').length;
             const doneCount = orders.filter(o => o.status === 'تم الإنجاز').length;
 
@@ -662,18 +705,118 @@
             document.getElementById('stat-total').textContent = orders.length;
         }
 
+        let liveOrdersCache = [];
+
         async function renderQueueOrders() {
             const container = document.getElementById('queue-container');
             container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px;">جارٍ الجلب من السحاب...</div>`;
 
-            const { data: orders, error } = await _supabase.from('orders').select('*').order('timestamp', { ascending: true });
+            const [legacyRes, liveRes] = await Promise.all([
+                _supabase.from('orders').select('*').order('timestamp', { ascending: true }),
+                _supabase.from('customer_orders').select('*').order('created_at', { ascending: false })
+            ]);
 
-            allOrdersCache = (!error && orders) ? orders : [];
-            updateDashboardCounters(allOrdersCache);
+            allOrdersCache = (!legacyRes.error && legacyRes.data) ? legacyRes.data : [];
+            liveOrdersCache = (!liveRes.error && liveRes.data) ? liveRes.data : [];
+            if (liveRes.error) console.warn('customer_orders:', liveRes.error.message);
+            updateDashboardCounters(allOrdersCache.concat(liveOrdersCache));
             applyOrdersFilter();
         }
 
+        function liveStatusClass(st) {
+            if (st === 'نعمل عليه') return 'status-working';
+            if (st === 'مقبول' || st === 'تم الإنجاز') return 'status-accepted';
+            if (st === 'مرفوض') return 'status-rejected';
+            if (st === 'محظور') return 'status-blocked';
+            return 'status-pending';
+        }
+
+        function waOrder(phone, code) {
+            const clean = String(phone || '').replace(/\D/g, '');
+            if (!clean) { adminToast('مفيش رقم للعميل'); return; }
+            const intl = clean.startsWith('0') ? '20' + clean.slice(1) : clean;
+            const msg = `مرحباً، بخصوص طلبك رقم ${code} من A&M Code`;
+            window.open(`https://wa.me/${intl}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function renderLiveOrders() {
+            const container = document.getElementById('live-orders-container');
+            if (!container) return;
+            const q = (document.getElementById('order-search-input')?.value || '').trim().toLowerCase();
+            const statusFilter = document.getElementById('order-status-filter')?.value || 'active_only';
+
+            let rows = liveOrdersCache.slice();
+            if (statusFilter === 'active_only') rows = rows.filter(o => o.status !== 'تم الإنجاز');
+            else if (statusFilter !== 'all') rows = rows.filter(o => (o.status || 'جديد') === statusFilter);
+            if (q) rows = rows.filter(o => [o.code, o.name, o.phone, o.package, o.project_type, o.notes]
+                .some(v => String(v || '').toLowerCase().includes(q)));
+
+            const counter = document.getElementById('live-orders-count');
+            if (counter) counter.textContent = `(${rows.length})`;
+
+            if (!rows.length) {
+                container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:18px;">مفيش طلبات حسابات مطابقة</div>`;
+                return;
+            }
+
+            container.innerHTML = rows.map(o => {
+                const code = escapeHtml(o.code || '—');
+                const st = o.status || 'جديد';
+                const price = (o.price === null || o.price === undefined || o.price === '')
+                    ? '—' : `${Number(o.price).toLocaleString('ar-EG')} ج`;
+                const date = o.created_at ? new Date(o.created_at).toLocaleString('ar-EG') : '—';
+                return `
+                <div class="order-card">
+                    <div class="card-top">
+                        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                            <span style="font-family:monospace; color:var(--accent); font-weight:900; font-size:0.92rem;">${code}</span>
+                            <span style="background:rgba(16,185,129,0.15); color:#4ade80; border:1px solid #4ade80; padding:2px 8px; border-radius:6px; font-size:0.7rem; font-weight:800;">حساب مسجّل</span>
+                        </div>
+                        <div class="status-badge ${liveStatusClass(st)}">${escapeHtml(st)}</div>
+                    </div>
+                    <div class="client-info" style="margin-top:8px;">
+                        <strong>العميل:</strong> ${escapeHtml(o.name || '—')}<br>
+                        <strong>الهاتف:</strong> <span style="font-family:monospace;">${escapeHtml(o.phone || '—')}</span><br>
+                        <strong>الباقة:</strong> ${escapeHtml(o.package || '—')}<br>
+                        <strong>نوع المشروع:</strong> ${escapeHtml(o.project_type || '—')}<br>
+                        <strong>السعر:</strong> <span style="color:var(--accent-green); font-weight:800;">${price}</span><br>
+                        <strong>التاريخ:</strong> ${escapeHtml(date)}
+                    </div>
+                    ${o.notes ? `<div class="order-details-box"><strong>ملاحظات:</strong> ${escapeHtml(o.notes)}</div>` : ''}
+                    <div class="card-bottom">
+                        <div class="action-btns-group">
+                            <button class="btn-card-action btn-working" onclick="updateLiveOrderStatus('${escapeHtml(o.id)}', 'نعمل عليه', '${escapeHtml(o.phone || '')}', '${code}')"><i class="fa-solid fa-spinner"></i> نعمل عليه</button>
+                            <button class="btn-card-action btn-accept" onclick="updateLiveOrderStatus('${escapeHtml(o.id)}', 'تم الإنجاز', '${escapeHtml(o.phone || '')}', '${code}')"><i class="fa-solid fa-check"></i> إنجاز</button>
+                            <button class="btn-card-action btn-reject" onclick="updateLiveOrderStatus('${escapeHtml(o.id)}', 'مرفوض', '${escapeHtml(o.phone || '')}', '${code}')"><i class="fa-solid fa-xmark"></i> رفض</button>
+                        </div>
+                        <div class="action-btns-group">
+                            <button class="btn-card-action btn-wa-a" onclick="waOrder('${escapeHtml(o.phone || '')}', '${code}')"><i class="fa-brands fa-whatsapp"></i> واتساب</button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        async function updateLiveOrderStatus(id, newStatus, clientPhone, orderCode) {
+            const { error } = await _supabase.from('customer_orders').update({ status: newStatus }).eq('id', id);
+            if (error) { adminToast('❌ فشل تحديث الحالة: ' + error.message); return; }
+
+            if (clientPhone && (newStatus === 'نعمل عليه' || newStatus === 'تم الإنجاز')) {
+                const title = newStatus === 'نعمل عليه' ? `⚙️ بدأنا العمل على طلبك (${orderCode})` : `🎉 تم إنجاز طلبك بنجاح (${orderCode})!`;
+                const body = newStatus === 'نعمل عليه' ? 'فريق A&M Code بدأ حالياً في تنفيذ موقعك.' : 'مشروعك أصبح جاهزاً! تواصل معنا عبر الواتساب للاستلام.';
+                await _supabase.from('notifications').insert([{
+                    id: Date.now().toString(),
+                    target_phone: clientPhone,
+                    title, body,
+                    sent_at: new Date().toLocaleString('ar-EG')
+                }]);
+            }
+            adminToast(`✅ تم تغيير الحالة إلى "${newStatus}"!`);
+            renderQueueOrders();
+        }
+
         function applyOrdersFilter() {
+            renderLiveOrders();
             const container = document.getElementById('queue-container');
             const q = (document.getElementById('order-search-input')?.value || '').trim().toLowerCase();
             const statusFilter = document.getElementById('order-status-filter')?.value || 'active_only';
@@ -830,9 +973,20 @@
         }
 
         function exportOrdersCSV() {
-            if (!allOrdersCache.length) { adminToast('لا توجد طلبات لتصديرها.'); return; }
-            const headers = ['رقم الطلب', 'الاسم', 'الهاتف', 'الحالة', 'المسؤول', 'حالة الدفع', 'التفاصيل', 'التاريخ'];
-            const rows = allOrdersCache.map(o => [
+            const csvLive = liveOrdersCache.map(o => [
+                o.code || '',
+                o.name || '',
+                o.phone || '',
+                o.status || 'جديد',
+                '',
+                '',
+                [o.package, o.project_type, o.notes].filter(Boolean).join(' | '),
+                o.created_at ? new Date(o.created_at).toLocaleString('ar-EG') : '',
+                o.price === null || o.price === undefined ? '' : o.price
+            ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+            if (!allOrdersCache.length && !liveOrdersCache.length) { adminToast('لا توجد طلبات لتصديرها.'); return; }
+            const headers = ['رقم الطلب', 'الاسم', 'الهاتف', 'الحالة', 'المسؤول', 'حالة الدفع', 'التفاصيل', 'التاريخ', 'السعر'];
+            const rows = csvLive.concat(allOrdersCache.map(o => [
                 o.order_code || o.id,
                 o.name || '',
                 o.phone || '',
@@ -840,8 +994,9 @@
                 o.assigned_to || '',
                 o.payment_status || '',
                 (o.desc || '').replace(/\n/g, ' '),
-                o.timestamp ? new Date(Number(o.timestamp)).toLocaleString('ar-EG') : ''
-            ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+                o.timestamp ? new Date(Number(o.timestamp)).toLocaleString('ar-EG') : '',
+                ''
+            ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')));
 
             const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -856,9 +1011,10 @@
 
         async function exportFullBackup() {
             adminToast('⏳ جارٍ تجهيز النسخة الاحتياطية...');
-            const [ordersRes, accRes, srvRes, portRes, revRes, blkRes] = await Promise.all([
+            const [ordersRes, accRes, liveRes, srvRes, portRes, revRes, blkRes] = await Promise.all([
                 _supabase.from('orders').select('*'),
-                _supabase.from('accounts').select('*'),
+                _supabase.from('profiles').select('*'),
+                _supabase.from('customer_orders').select('*'),
                 _supabase.from('services').select('*'),
                 _supabase.from('portfolio').select('*'),
                 _supabase.from('reviews').select('*'),
@@ -867,6 +1023,7 @@
             const backup = {
                 exported_at: new Date().toISOString(),
                 orders: ordersRes.data || [],
+                customer_orders: liveRes.data || [],
                 accounts: accRes.data || [],
                 services: srvRes.data || [],
                 portfolio: portRes.data || [],
@@ -883,33 +1040,91 @@
             adminToast('💾 تم تحميل النسخة الاحتياطية بنجاح!');
         }
 
-        async function renderAddedAccounts() {
-            const container = document.getElementById('accounts-container');
-            const { data: accounts } = await _supabase.from('accounts').select('*');
-            container.innerHTML = (!accounts || !accounts.length)
-                ? `<div style="text-align:center; color:var(--text-muted); padding:30px;">لا توجد حسابات مضافة حتى الآن</div>`
-                : accounts.map(acc => `
-                    <div class="account-card">
-                        <div class="client-header-flex">
-                            <img src="${escapeHtml(acc.avatar || 'https://via.placeholder.com/50')}" class="client-avatar">
-                            <div class="client-info">
-                                <strong>اسم الحساب:</strong> ${escapeHtml(acc.name || 'بدون اسم')}<br>
-                                <strong>رقم الهاتف:</strong> ${escapeHtml(acc.phone)}<br>
-                                <strong>العمر:</strong> ${escapeHtml(acc.age || 'غير محدد')}
-                            </div>
-                        </div>
-                        <div style="display:flex; justify-content:flex-end; gap:6px; border-top:1px solid var(--border); padding-top:12px;">
-                            <button class="btn-card-action btn-wa-a" onclick="sendDirectNotificationToAccount('${escapeHtml(acc.phone)}')"><i class="fa-solid fa-bell"></i> إشعار خاص</button>
-                            <button class="btn-card-action btn-delete" onclick="deleteAccount('${escapeHtml(acc.id)}')"><i class="fa-solid fa-trash"></i> حذف</button>
-                        </div>
-                    </div>`).join('');
+        let accountsCache = [];
+
+        function phoneDigits(s) {
+            return String(s || '').replace(/\D/g, '').replace(/^20/, '0');
         }
 
-        async function deleteAccount(id) {
-            if (confirm('حذف هذا الحساب؟')) {
-                await _supabase.from('accounts').delete().eq('id', id);
-                renderAddedAccounts();
+        async function renderAddedAccounts() {
+            const container = document.getElementById('accounts-container');
+            if (!container) return;
+            container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px;">جارٍ تحميل حسابات العملاء من السحاب...</div>`;
+
+            const [profRes, liveRes, legacyRes] = await Promise.all([
+                _supabase.from('profiles').select('*').order('created_at', { ascending: false }),
+                _supabase.from('customer_orders').select('user_id, phone, price, status, created_at'),
+                _supabase.from('orders').select('user_id, phone, timestamp')
+            ]);
+
+            if (profRes.error) {
+                container.innerHTML = `<div style="text-align:center; color:var(--bright-red); padding:20px;">تعذر تحميل الحسابات: ${escapeHtml(profRes.error.message)}</div>`;
+                return;
             }
+
+            const profiles = profRes.data || [];
+            const liveOrders = (!liveRes.error && liveRes.data) ? liveRes.data : [];
+            const legacyOrders = (!legacyRes.error && legacyRes.data) ? legacyRes.data : [];
+
+            accountsCache = profiles.map(p => {
+                const mine = liveOrders.filter(o => o.user_id === p.id);
+                const byPhone = legacyOrders.filter(o => phoneDigits(o.phone) && phoneDigits(o.phone) === phoneDigits(p.whatsapp));
+                const spend = mine.reduce((sum, o) => sum + (Number(o.price) || 0), 0);
+                return Object.assign({}, p, { orders_count: mine.length + byPhone.length, spend: spend });
+            });
+
+            applyAccountsFilter();
+        }
+
+        function applyAccountsFilter() {
+            const container = document.getElementById('accounts-container');
+            if (!container) return;
+            const q = (document.getElementById('account-search-input')?.value || '').trim().toLowerCase();
+            let rows = accountsCache.slice();
+            if (q) rows = rows.filter(a => [a.name, a.whatsapp, a.city].some(v => String(v || '').toLowerCase().includes(q)));
+
+            const counter = document.getElementById('accounts-count');
+            if (counter) counter.textContent = `(${rows.length} من ${accountsCache.length})`;
+
+            if (!rows.length) {
+                container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:30px;">${accountsCache.length ? 'مفيش حساب مطابق للبحث' : 'لسه مفيش حسابات عملاء. أول ما حد يعمل حساب على الموقع هيظهر هنا لوحده.'}</div>`;
+                return;
+            }
+
+            container.innerHTML = rows.map(acc => {
+                const joined = acc.created_at ? new Date(acc.created_at).toLocaleString('ar-EG') : '—';
+                const avatar = acc.avatar_url || 'https://via.placeholder.com/50';
+                const phone = acc.whatsapp || '';
+                return `
+                <div class="account-card">
+                    <div class="client-header-flex">
+                        <img src="${escapeHtml(avatar)}" class="client-avatar" alt="صورة الحساب" onclick="window.open(this.src)">
+                        <div class="client-info">
+                            <strong>الاسم:</strong> ${escapeHtml(acc.name || 'بدون اسم')}<br>
+                            <strong>واتساب:</strong> <span style="font-family:monospace;">${escapeHtml(phone || '—')}</span><br>
+                            <strong>المدينة:</strong> ${escapeHtml(acc.city || '—')}<br>
+                            <strong>تاريخ التسجيل:</strong> ${escapeHtml(joined)}
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+                        <span class="status-badge status-working">طلباته: ${acc.orders_count}</span>
+                        ${acc.spend ? `<span class="status-badge status-accepted">إجمالي طلباته: ${Number(acc.spend).toLocaleString('ar-EG')} ج</span>` : ''}
+                    </div>
+                    ${acc.bio ? `<div class="order-details-box" style="margin-top:10px;"><strong>نبذة:</strong> ${escapeHtml(acc.bio)}</div>` : ''}
+                    <div style="display:flex; justify-content:flex-end; gap:6px; border-top:1px solid var(--border); padding-top:12px; margin-top:10px; flex-wrap:wrap;">
+                        <button class="btn-card-action btn-wa-a" onclick="waOrder('${escapeHtml(phone)}', 'حساب')"><i class="fa-brands fa-whatsapp"></i> واتساب</button>
+                        <button class="btn-card-action" onclick="showAccountOrders('${escapeHtml(phone)}')"><i class="fa-solid fa-receipt" style="color:var(--accent);"></i> طلباته</button>
+                        <button class="btn-card-action" onclick="sendDirectNotificationToAccount('${escapeHtml(phone)}')"><i class="fa-solid fa-bell"></i> إشعار خاص</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function showAccountOrders(phone) {
+            switchTab('orders-view', document.querySelector('.pill-btn'));
+            const input = document.getElementById('order-search-input');
+            if (input) input.value = phone || '';
+            applyOrdersFilter();
         }
 
         async function renderPortfolio() {
@@ -1012,10 +1227,10 @@
 
         async function loadAccountsForNotifications() {
             const select = document.getElementById('notif-target-account');
-            const { data: accounts } = await _supabase.from('accounts').select('*');
-            select.innerHTML = (!accounts || !accounts.length)
-                ? `<option value="">لا توجد حسابات مضافة</option>`
-                : accounts.map(acc => `<option value="${escapeHtml(acc.phone)}">${escapeHtml(acc.name || 'بدون اسم')} (${escapeHtml(acc.phone)})</option>`).join('');
+            const { data: profiles } = await _supabase.from('profiles').select('name, whatsapp').order('created_at', { ascending: false });
+            select.innerHTML = (!profiles || !profiles.length)
+                ? `<option value="">لا توجد حسابات عملاء بعد</option>`
+                : profiles.map(p => `<option value="${escapeHtml(p.whatsapp || '')}">${escapeHtml(p.name || 'بدون اسم')} (${escapeHtml(p.whatsapp || 'بدون رقم')})</option>`).join('');
         }
 
         function sendDirectNotificationToAccount(phone) {
@@ -1171,6 +1386,14 @@
         document.getElementById('open-drawer-btn').onclick = () => { drawerMenu.classList.add('active'); drawerOverlay.classList.add('active'); };
         document.getElementById('close-drawer-btn').onclick = closeDrawer;
         drawerOverlay.onclick = closeDrawer;
+        setInterval(() => {
+            if (document.hidden) return;
+            const v = document.querySelector('.tab-view.active');
+            if (!v) return;
+            if (v.id === 'orders-view') renderQueueOrders();
+            if (v.id === 'accounts-view') renderAddedAccounts();
+        }, 45000);
+
         function closeDrawer() { drawerMenu.classList.remove('active'); drawerOverlay.classList.remove('active'); }
     </script>
 </body>
