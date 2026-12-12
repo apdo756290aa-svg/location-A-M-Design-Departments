@@ -559,7 +559,14 @@
         checkInitialAuth();
 
         async function loginAdmin() {
-            const email = document.getElementById('admin-email').value.trim();
+            /* لو الأدمن كتب رقم موبايل بدل الإيميل، نحوّله لنفس صيغة الحساب اللي الموقع بيعملها */
+            let email = document.getElementById('admin-email').value.trim();
+            if (email && email.indexOf('@') === -1) {
+                let d = email.replace(/\D/g, '');
+                if (d.length === 12 && d.slice(0, 2) === '20') d = '0' + d.slice(2);
+                else if (d.length === 10) d = '0' + d;
+                if (d.length >= 10) email = d + '@users.macode.local';
+            }
             const password = document.getElementById('admin-password').value.trim();
             const errorMsg = document.getElementById('pass-error');
             if (!email || !password) {
