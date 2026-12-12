@@ -1107,7 +1107,7 @@
                         ${blockedRow
                             ? `<button class="btn-card-action" onclick="unblockAccount('${escapeHtml(phone)}')"><i class="fa-solid fa-unlock" style="color:var(--accent-green);"></i> إلغاء الحظر</button>`
                             : `<button class="btn-card-action btn-reject" onclick="blockAccount('${escapeHtml(phone)}')"><i class="fa-solid fa-ban"></i> حظر</button>`}
-                        <button class="btn-card-action btn-delete" onclick="deleteAccount('${escapeHtml(phone)}', '${escapeHtml(acc.name || '')}')"><i class="fa-solid fa-trash"></i> حذف</button>
+                        <button class="btn-card-action btn-delete" onclick="deleteAccount('${escapeHtml(phone)}', '${escapeHtml(acc.name || '')}', '${escapeHtml(acc.id)}')"><i class="fa-solid fa-trash"></i> حذف</button>
                     </div>
                 </div>`;
             }).join('');
@@ -1134,12 +1134,12 @@
             renderAddedAccounts();
         }
 
-        async function deleteAccount(phone, name) {
+        async function deleteAccount(phone, name, accId) {
             const digits = phoneDigits(phone);
             if (!digits) { adminToast('مفيش رقم للحساب'); return; }
             const label = name ? `${name} (${phone})` : phone;
             if (!confirm(`حذف حساب ${label} نهائياً؟\nهيتسجّل الرقم في سجل الحذف، وأي محاولة دخول بعده هتقوله إن الحساب اتحذف.`)) return;
-            const { data, error } = await _supabase.rpc('admin_delete_account', { p_phone: digits });
+            const { data, error } = await _supabase.rpc('admin_delete_account', { p_phone: digits, p_user_id: accId || null });
             if (error) { adminToast('❌ تعذر الحذف: ' + error.message); return; }
             adminToast('🗑️ تم حذف الحساب');
             renderAddedAccounts();
