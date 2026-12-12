@@ -600,6 +600,8 @@
         }
         checkInitialAuth();
 
+        // مفتاح مؤقت للتجربة: يوضح هل الإيميل غلط أم كلمة المرور. للإرجاع: اجعلها false
+        const SHOW_LOGIN_DETAILS = true;
         async function loginAdmin() {
             const email = document.getElementById('admin-email').value.trim();
             const password = document.getElementById('admin-password').value.trim();
@@ -611,7 +613,13 @@
             }
             const { data, error } = await _supabase.auth.signInWithPassword({ email, password });
             if (error || !data.session) {
-                errorMsg.innerText = "خطأ في البريد أو كلمة المرور!";
+                let loginMsg = "خطأ في البريد أو كلمة المرور!";
+                if (SHOW_LOGIN_DETAILS) {
+                    const { data: emailExists, error: lookupErr } = await _supabase.rpc('login_email_exists', { p_email: email });
+                    if (!lookupErr && emailExists === false) loginMsg = "الإيميل غلط";
+                    else if (!lookupErr && emailExists === true) loginMsg = "كلمة المرور غلط";
+                }
+                errorMsg.innerText = loginMsg;
                 errorMsg.style.display = 'block';
             } else if (await verifyAdminAndProceed(email)) {
                 document.getElementById('auth-modal').style.display = 'none';
