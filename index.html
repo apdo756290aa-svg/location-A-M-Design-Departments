@@ -241,6 +241,7 @@
             <button class="pill-btn active" onclick="switchTab('orders-view', this)"><i class="fa-solid fa-receipt"></i> الفويسات والطلبات</button>
             <button class="pill-btn" onclick="switchTab('accounts-view', this)"><i class="fa-solid fa-user-plus"></i> حسابات العملاء</button>
             <button class="pill-btn" onclick="switchTab('team-view', this)"><i class="fa-solid fa-users"></i> الفريق</button>
+            <button class="pill-btn" onclick="switchTab('recovery-view', this)"><i class="fa-solid fa-key"></i> طلبات الاسترجاع <span id="recovery-badge" style="display:none; background:#ef4444; color:#fff; border-radius:10px; padding:1px 7px; font-size:0.7rem; margin-inline-start:4px;"></span></button>
             <button class="pill-btn" onclick="switchTab('portfolio-view', this)"><i class="fa-solid fa-briefcase"></i> إدارة أعمالنا</button>
             <button class="pill-btn" onclick="switchTab('about-video-view', this)"><i class="fa-solid fa-video"></i> فيديو من نحن</button>
             <button class="pill-btn" onclick="switchTab('notifications-view', this)"><i class="fa-solid fa-bell"></i> الإشعارات</button>
@@ -318,6 +319,15 @@
                 </div>
             </div>
             <div id="team-container">جارٍ تحميل الفريق...</div>
+        </div>
+
+        <!-- VIEW: RECOVERY REQUESTS -->
+        <div id="recovery-view" class="tab-view">
+            <div class="section-bar">
+                <div class="section-title"><i class="fa-solid fa-key"></i> طلبات استرجاع الحساب <span id="recovery-count" style="font-size:0.78rem; color:var(--text-muted); font-weight:700;"></span></div>
+                <button class="btn-action-main" onclick="renderRecoveryRequests()"><i class="fa-solid fa-rotate-right"></i> تحديث</button>
+            </div>
+            <div id="recovery-container">جارٍ تحميل الطلبات...</div>
         </div>
 
         <!-- VIEW 3: PORTFOLIO & VIDEOS MANAGEMENT -->
@@ -452,6 +462,7 @@
             <li class="drawer-nav-item" onclick="switchTab('orders-view'); closeDrawer();"><i class="fa-solid fa-receipt"></i> فويسات والطلبات</li>
             <li class="drawer-nav-item" onclick="switchTab('accounts-view'); closeDrawer();"><i class="fa-solid fa-user-plus"></i> حسابات العملاء</li>
             <li class="drawer-nav-item" onclick="switchTab('team-view'); closeDrawer();"><i class="fa-solid fa-users"></i> الفريق</li>
+            <li class="drawer-nav-item" onclick="switchTab('recovery-view'); closeDrawer();"><i class="fa-solid fa-key"></i> طلبات الاسترجاع <span id="recovery-badge-2" style="display:none; background:#ef4444; color:#fff; border-radius:10px; padding:1px 7px; font-size:0.7rem; margin-inline-start:4px;"></span></li>
             <li class="drawer-nav-item" onclick="switchTab('portfolio-view'); closeDrawer();"><i class="fa-solid fa-briefcase"></i> إدارة أعمالنا</li>
             <li class="drawer-nav-item" onclick="switchTab('about-video-view'); closeDrawer();"><i class="fa-solid fa-video"></i> فيديو من نحن</li>
             <li class="drawer-nav-item" onclick="switchTab('notifications-view'); closeDrawer();"><i class="fa-solid fa-bell"></i> الإشعارات</li>
@@ -693,6 +704,7 @@
             if (viewId === 'orders-view') renderQueueOrders();
             if (viewId === 'accounts-view') renderAddedAccounts();
             if (viewId === 'team-view') renderTeamAdmin();
+            if (viewId === 'recovery-view') renderRecoveryRequests();
             if (viewId === 'portfolio-view') renderPortfolio();
             if (viewId === 'about-video-view') loadAboutVideo();
             if (viewId === 'notifications-view') { renderNotificationsHistory(); loadAccountsForNotifications(); }
@@ -1169,6 +1181,61 @@
         }
 
         const VERIFIED_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-2px;" role="img" aria-label="موثق"><path fill="#0ea5e9" d="M12.00 1.15 L13.22 2.73 L14.03 4.42 L15.58 3.36 L17.42 2.60 L17.69 4.58 L17.55 6.45 L19.42 6.31 L21.40 6.57 L20.64 8.42 L19.58 9.97 L21.27 10.78 L22.85 12.00 L21.27 13.22 L19.58 14.03 L20.64 15.58 L21.40 17.42 L19.42 17.69 L17.55 17.55 L17.69 19.42 L17.42 21.40 L15.58 20.64 L14.03 19.58 L13.22 21.27 L12.00 22.85 L10.78 21.27 L9.97 19.58 L8.42 20.64 L6.58 21.40 L6.31 19.42 L6.45 17.55 L4.58 17.69 L2.60 17.43 L3.36 15.58 L4.42 14.03 L2.73 13.22 L1.15 12.00 L2.73 10.78 L4.42 9.97 L3.36 8.42 L2.60 6.57 L4.58 6.31 L6.45 6.45 L6.31 4.58 L6.57 2.60 L8.42 3.36 L9.97 4.42 L10.78 2.73 Z"/><path d="M7.3 12.6l2.3 2.3 4.9-5.2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+        async function loadRecoveryBadge() {
+            try {
+                const { data } = await _supabase.rpc('admin_recovery_requests');
+                const pending = (data || []).filter(r => r.status === 'pending').length;
+                ['recovery-badge', 'recovery-badge-2'].forEach(function (id) {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    el.textContent = pending ? String(pending) : '';
+                    el.style.display = pending ? 'inline-block' : 'none';
+                });
+            } catch (e) {}
+        }
+
+        async function renderRecoveryRequests() {
+            const box = document.getElementById('recovery-container');
+            if (!box) return;
+            box.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:20px;">جارٍ تحميل الطلبات...</div>';
+            const { data, error } = await _supabase.rpc('admin_recovery_requests');
+            if (error) { box.innerHTML = '<div style="color:var(--bright-red);padding:20px;">تعذر التحميل: ' + escapeHtml(error.message) + '</div>'; return; }
+            const rows = data || [];
+            const pending = rows.filter(r => r.status === 'pending').length;
+            const counter = document.getElementById('recovery-count');
+            if (counter) counter.textContent = '(' + pending + ' قيد الانتظار من ' + rows.length + ')';
+            loadRecoveryBadge();
+            if (!rows.length) { box.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:26px;">مفيش طلبات استرجاع لسه.</div>'; return; }
+            box.innerHTML = rows.map(r => {
+                const when = r.created_at ? new Date(r.created_at).toLocaleString('ar-EG') : '—';
+                const st = r.status === 'pending' ? 'قيد الانتظار' : (r.status === 'approved' ? 'تم الاعتماد' : 'مرفوض');
+                const cls = r.status === 'pending' ? 'status-working' : (r.status === 'approved' ? 'status-accepted' : 'status-rejected');
+                const actions = r.status === 'pending'
+                    ? '<button class="btn-card-action btn-wa-a" onclick="decideRecovery(\'' + escapeHtml(r.id) + '\', true)"><i class="fa-solid fa-check"></i> اعتماد وتغيير كلمة السر</button>' +
+                      '<button class="btn-card-action btn-reject" onclick="decideRecovery(\'' + escapeHtml(r.id) + '\', false)"><i class="fa-solid fa-xmark"></i> رفض</button>'
+                    : '';
+                return '<div class="account-card">' +
+                    '<div class="client-info">' +
+                    '<strong>الاسم:</strong> ' + escapeHtml(r.name || 'بدون اسم') + ' <span class="status-badge ' + cls + '" style="font-size:0.68rem; padding:2px 8px;">' + st + '</span><br>' +
+                    '<strong>رقم الواتساب:</strong> <span style="font-family:monospace;">' + escapeHtml(r.phone || '—') + '</span><br>' +
+                    '<strong>الإيميل:</strong> <span dir="ltr" style="font-family:monospace; font-size:0.82rem;">' + escapeHtml(r.email || '—') + '</span><br>' +
+                    '<strong>الوقت:</strong> ' + escapeHtml(when) + '<br>' +
+                    (r.has_account ? '' : '<span class="status-badge status-rejected" style="font-size:0.68rem;">مفيش حساب بالرقم ده</span>') +
+                    '</div>' +
+                    '<div style="display:flex; justify-content:flex-end; gap:6px; border-top:1px solid var(--border); padding-top:12px; margin-top:10px; flex-wrap:wrap;">' + actions + '</div>' +
+                    '</div>';
+            }).join('');
+        }
+
+        async function decideRecovery(id, approve) {
+            const label = approve ? 'اعتماد الطلب وتغيير كلمة سر العميل؟' : 'رفض الطلب؟';
+            if (!confirm(label)) return;
+            const { data, error } = await _supabase.rpc('admin_decide_recovery', { p_id: id, p_approve: approve });
+            if (error) { adminToast('❌ ' + error.message); return; }
+            adminToast((data && data.message) || 'تم');
+            renderRecoveryRequests();
+        }
 
         async function renderTeamAdmin() {
             const box = document.getElementById('team-container');
