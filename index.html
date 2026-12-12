@@ -1534,9 +1534,51 @@ async function renderRecoveryRequests() {
             const title = document.getElementById('notif-title').value.trim();
             const body = document.getElementById('notif-body').value.trim();
             if (!title || !body) { alert('يرجى كتابة عنوان الإشعار ونصه!'); return; }
-            const { error } = await _supabase.from('notifications').insert([{ id: Date.now().toString(), target_phone: targetPhone, title, body, sent_at: new Date().toLocaleString('ar-EG') }]);
+            const notifId = Date.now().toString();
+            const { error } = await _supabase.from('notifications').insert([{ id: notifId, target_phone: targetPhone, title, body, sent_at: new Date().toLocaleString('ar-EG') }]);
             if (error) { alert('❌ فشل الإرسال: ' + error.message); return; }
-            adminToast('✅ تم إرسال الإشعار بنجاح!');
+            let pushMsg = '';
+            try {
+                const sess = (await _supabase.auth.getSession()).data.session;
+                const payload = {
+                    title: title,
+                    body: body,
+                    url: 'https://apdo756290aa-svg.github.io/Website-design-site-under-two-managements-A-M/index.html',
+                    tag: 'notif-' + notifId
+                };
+                if (targetType === 'single') {
+                    const digits = String(targetPhone || '').replace(/\D/g, '');
+                    const local = digits.replace(/^20/, '').replace(/^0/, '');
+                    const { data: prof } = await _supabase.from('profiles').select('id, whatsapp').or('whatsapp.eq.' + digits + ',whatsapp.eq.0' + local);
+                    const pid = (prof && prof.length) ? prof[0].id : null;
+                    if (!pid) {
+                        pushMsg = ' (مفيش حساب بالرقم ده، فالإشعار اتحفظ بس مش هيوصل موبايل)';
+                    } else {
+                        payload.audience = 'profile';
+                        payload.profile_id = pid;
+                    }
+                } else {
+                    payload.audience = 'all';
+                }
+                if (!pushMsg) {
+                    const r = await fetch('https://qmvnobnkzdqgasollkzv.supabase.co/functions/v1/push', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'apikey': 'sb_publishable_AETlvXHTGMEtQPQCQOhEKQ_Bn7tJX0K',
+                            'Authorization': 'Bearer ' + (sess ? sess.access_token : '')
+                        },
+                        body: JSON.stringify(payload)
+                    });
+                    const j = await r.json().catch(() => ({}));
+                    if (j && typeof j.total === 'number') {
+                        pushMsg = j.total === 0
+                            ? ' (العميل مش مفعّل الإشعارات، الإشعار اتحفظ على حسابه بس)'
+                            : ' (وصل على موبايل العميل)';
+                    }
+                }
+            } catch (e) { pushMsg = ''; }
+            adminToast('✅ تم إرسال الإشعار بنجاح!' + pushMsg);
             document.getElementById('notif-title').value = '';
             document.getElementById('notif-body').value = '';
             renderNotificationsHistory();
