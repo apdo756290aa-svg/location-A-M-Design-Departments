@@ -1,7 +1,7 @@
 {
-  "name": "A&M Code — تصميم وبرمجة",
-  "short_name": "A&M Code",
-  "description": "موقع A&M Code للتصميم وتنفيذ المواقع، ولوحة إدارة الطلبات.",
+  "name": "إدارة MA Code",
+  "short_name": "إدارة MA Code",
+  "description": "لوحة إدارة طلبات موقع MA Code.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./index.html",
