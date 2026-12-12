@@ -158,6 +158,11 @@
 
         #admin-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--surface); border: 2px solid var(--accent); color: var(--text-main); padding: 12px 24px; border-radius: 14px; font-weight: 800; font-size: 0.9rem; z-index: 99999; display: none; box-shadow: 0 12px 30px rgba(0,0,0,0.6), 0 0 20px var(--accent-glow); }
     </style>
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#990033">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="A&M Code">
 </head>
 <body>
 
@@ -1702,6 +1707,12 @@ async function renderRecoveryRequests() {
     return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   }
   function isAndroid() { return /Android/.test(navigator.userAgent); }
+  function isWebview() {
+    var ua = navigator.userAgent;
+    if (/Android/.test(ua) && (/; wv\)/.test(ua) || /Version\/[0-9.]+.*Chrome/.test(ua) && !/Chrome\/[0-9.]+ Mobile Safari/.test(ua))) return true;
+    if (/FBAN|FBAV|Instagram|Line\/|WhatsApp/.test(ua)) return true;
+    return false;
+  }
   function isStandalone() {
     try { return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; } catch (e) { return false; }
   }
@@ -1724,15 +1735,16 @@ async function renderRecoveryRequests() {
               "اختار «الإشعارات» وشغّلها (سماح)."];
     }
     if (p === "android") {
-      return ["اضغط على القفل (أو أيقونة الإعدادات) اللي جنب عنوان الموقع فوق.",
-              "اختار «الأذونات» (Permissions).",
-              "لو الإشعارات موجودة و«مسموح بيها لأول مرة» أو مقفولة، اضغط «إعادة ضبط الأذونات» (Reset permissions).",
-              "اقفل الإعدادات وحدّث الصفحة، وبعدها اضغط «تشغيل الإشعارات» — المتصفح هيسألك بنفسه."];
+      return ["اضغط على ⋮ (النقط التلاتة) فوق في كروم.",
+              "اختار «الإعدادات» (Settings) ← «إعدادات الموقع» (Site settings).",
+              "اختار «الإشعارات» (Notifications).",
+              "لو الموقع في القائمة، اضغط عليه واختار «سماح» (Allow). لو مش موجود، دوّر عليه في «كل المواقع».",
+              "ارجع للموقع وحدّث الصفحة (Pull to refresh)."];
     }
-    return ["اضغط على أيقونة القفل أو الإعدادات جنب عنوان الموقع في شريط العنوان.",
-            "اختار «الأذونات» (Permissions) أو «إعدادات الموقع».",
-            "لو الإشعارات مقفولة، اضغط «إعادة ضبط الأذونات» (Reset permissions).",
-            "حدّث الصفحة، وبعدها اضغط «تشغيل الإشعارات» — المتصفح هيسألك بنفسه."];
+    return ["اضغط على ⋮ أو أيقونة القفل جنب عنوان الموقع.",
+            "اختار «إعدادات الموقع» (Site settings) ← «الإشعارات» (Notifications).",
+            "لو الموقع في القائمة، اضغط عليه واختار «سماح» (Allow).",
+            "حدّث الصفحة، وبعدها اضغط «تشغيل الإشعارات»."];
   }
   function stepsHtml() {
     return '<ol style="margin:8px 0 0; padding-inline-start:20px; font-size:.85rem; line-height:1.95;">' +
@@ -1832,10 +1844,18 @@ async function renderRecoveryRequests() {
   /* لازم تتنادى من غير await قبلها: أول سطر فيها هو طلب إذن المتصفح */
   function enable() {
     if (!supported()) return Promise.resolve({ ok: false, reason: "unsupported" });
+    if (isWebview()) return Promise.resolve({ ok: false, reason: "webview" });
     if (platform() === "ios") return Promise.resolve({ ok: false, reason: "ios-install" });
-    var asked = askNative();
+    var before = Notification.permission;
+    var t0 = (window.performance && performance.now) ? performance.now() : Date.now();
+    var asked = askNative();   /* أول سطر فعلي: طلب إذن المتصفح نفسه */
     try { localStorage.setItem(LS_ASKED, "1"); } catch (e) {}
     return Promise.resolve(asked).then(function (perm) {
+      var elapsed = ((window.performance && performance.now) ? performance.now() : Date.now()) - t0;
+      /* متصفح رفض من نفسه من غير ما يعرض نافذة: بيرجع denied في لمح البصر */
+      if (perm === "denied" && before !== "denied" && elapsed < 400) {
+        return { ok: false, reason: "auto-blocked", permission: perm };
+      }
       if (perm !== "granted") return { ok: false, reason: perm === "denied" ? "denied" : "dismissed", permission: perm };
       return finishSubscribe(perm);
     });
@@ -1879,7 +1899,10 @@ async function renderRecoveryRequests() {
   function showSteps(reason) {
     var head = reason === "ios-install"
       ? "الإشعارات على الآيفون محتاجة الموقع يتضاف على الشاشة الرئيسية الأول:"
-      : (reason === "unsupported" ? "المتصفح ده مش بيدعم الإشعارات. جرّب من كروم على أندرويد:" : "الإشعارات مقفولة من إعدادات المتصفح. تتفتح كده:");
+      : (reason === "webview"
+        ? "انت فاتح الموقع من جوه تطبيق تاني (واتساب أو غيره)، والتطبيق ده مش بيسمح بالإشعارات. افتحه في كروم نفسه:"
+        : (reason === "unsupported" ? "المتصفح ده مش بيدعم الإشعارات. جرّب من كروم على أندرويد:"
+          : "المتصفح رفض من نفسه من غير ما يسألك. تتفتح كده:"));
     var card = openSheet(
       '<div style="font-size:1.02rem; font-weight:800; margin-bottom:4px;">🔔 إزاي تخلّي المتصفح يسألك؟</div>' +
       '<div style="font-size:.88rem; line-height:1.85; color:#444;">' + head + '</div>' +
@@ -1904,7 +1927,7 @@ async function renderRecoveryRequests() {
     /* الضغط هنا بينادي enable على طول، وأول حاجة فيها طلب إذن المتصفح */
     wrap.querySelector("#am-push-banner-on").addEventListener("click", function () {
       enable().then(function (res) {
-        if (!res.ok && (res.reason === "denied" || res.reason === "ios-install" || res.reason === "unsupported")) showSteps(res.reason);
+        if (!res.ok && res.reason !== "no-session" && res.reason !== "save-failed" && res.reason !== "dismissed") showSteps(res.reason);
       });
     });
     wrap.querySelector("#am-push-banner-x").addEventListener("click", function () {
@@ -1942,7 +1965,7 @@ async function renderRecoveryRequests() {
         if (!session) { if (typeof showToast === "function") { try { showToast("سجّل دخول الأول."); } catch (e) {} } return; }
         if (on) { disable(); return; }
         enable().then(function (res) {
-          if (!res.ok && (res.reason === "denied" || res.reason === "ios-install" || res.reason === "unsupported")) showSteps(res.reason);
+          if (!res.ok && res.reason !== "no-session" && res.reason !== "save-failed" && res.reason !== "dismissed") showSteps(res.reason);
         });
       };
       var help = document.getElementById("am-push-help");
@@ -1964,13 +1987,9 @@ async function renderRecoveryRequests() {
     var later = null;
     try { later = localStorage.getItem(LS_LATER); } catch (e) {}
     if (later) { showBanner(); return; }
-    var asked = null;
-    try { asked = localStorage.getItem(LS_ASKED); } catch (e) {}
-    if (!asked) {
-      try { localStorage.setItem(LS_ASKED, "1"); } catch (e) {}
-      askNative();  /* المتصفح اللي بيسمح بالسؤال من غير ضغطة هيعرض نافذته؛ غير كده البانر تحت موجود */
-    }
-    setTimeout(function () { if (Notification.permission !== "granted") showBanner(); }, 1200);
+    /* مبنطلبش الإذن لوحدنا من غير ضغطة: كروم بيعتبر ده إزعاج ويرفض من نفسه.
+       بنعرض الشريط، والضغط على «تشغيل» هو اللي بيفتح نافذة المتصفح. */
+    showBanner();
   }
 
   window.PushNotify = {
