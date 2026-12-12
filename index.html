@@ -240,6 +240,7 @@
         <div class="pills-bar">
             <button class="pill-btn active" onclick="switchTab('orders-view', this)"><i class="fa-solid fa-receipt"></i> الفويسات والطلبات</button>
             <button class="pill-btn" onclick="switchTab('accounts-view', this)"><i class="fa-solid fa-user-plus"></i> حسابات العملاء</button>
+            <button class="pill-btn" onclick="switchTab('team-view', this)"><i class="fa-solid fa-users"></i> الفريق</button>
             <button class="pill-btn" onclick="switchTab('portfolio-view', this)"><i class="fa-solid fa-briefcase"></i> إدارة أعمالنا</button>
             <button class="pill-btn" onclick="switchTab('about-video-view', this)"><i class="fa-solid fa-video"></i> فيديو من نحن</button>
             <button class="pill-btn" onclick="switchTab('notifications-view', this)"><i class="fa-solid fa-bell"></i> الإشعارات</button>
@@ -293,6 +294,30 @@
                 <input type="text" id="account-search-input" class="filter-input" placeholder="🔍 ابحث بالاسم أو رقم الواتساب أو المدينة..." oninput="applyAccountsFilter()">
             </div>
             <div id="accounts-container">جارٍ تحميل الحسابات...</div>
+        </div>
+
+        <!-- VIEW: TEAM (الفريق) -->
+        <div id="team-view" class="tab-view">
+            <div class="section-bar">
+                <div class="section-title"><i class="fa-solid fa-users"></i> الفريق (اللي بيظهر على الموقع)</div>
+                <button class="btn-action-main" onclick="renderTeamAdmin()"><i class="fa-solid fa-rotate-right"></i> تحديث</button>
+            </div>
+            <div class="account-card" style="margin-bottom:14px;">
+                <h3 style="color:var(--accent); font-weight:900; margin-bottom:10px;"><i class="fa-solid fa-user-plus"></i> إضافة عضو فريق</h3>
+                <div class="filter-bar" style="grid-template-columns:1fr 1fr;">
+                    <input type="text" id="team-name" class="filter-input" placeholder="الاسم *">
+                    <input type="text" id="team-role" class="filter-input" placeholder="الدور (مثال: مؤسس MA Code)">
+                    <input type="text" id="team-wa" class="filter-input" placeholder="رقم الواتساب" dir="ltr">
+                    <input type="text" id="team-photo" class="filter-input" placeholder="رابط الصورة (اختياري)" dir="ltr">
+                </div>
+                <textarea id="team-bio" class="filter-input" style="width:100%; margin-top:10px; min-height:70px;" placeholder="نبذة قصيرة"></textarea>
+                <div style="display:flex; align-items:center; gap:14px; margin-top:10px; flex-wrap:wrap;">
+                    <label style="display:flex; align-items:center; gap:6px; font-weight:800; font-size:0.82rem;"><input type="checkbox" id="team-verified" checked> موثق</label>
+                    <label style="display:flex; align-items:center; gap:6px; font-weight:800; font-size:0.82rem;"><input type="checkbox" id="team-published" checked> ظاهر على الموقع</label>
+                    <button class="btn-action-main" onclick="addTeamMember()"><i class="fa-solid fa-plus"></i> إضافة</button>
+                </div>
+            </div>
+            <div id="team-container">جارٍ تحميل الفريق...</div>
         </div>
 
         <!-- VIEW 3: PORTFOLIO & VIDEOS MANAGEMENT -->
@@ -426,6 +451,7 @@
         <ul class="drawer-nav-list">
             <li class="drawer-nav-item" onclick="switchTab('orders-view'); closeDrawer();"><i class="fa-solid fa-receipt"></i> فويسات والطلبات</li>
             <li class="drawer-nav-item" onclick="switchTab('accounts-view'); closeDrawer();"><i class="fa-solid fa-user-plus"></i> حسابات العملاء</li>
+            <li class="drawer-nav-item" onclick="switchTab('team-view'); closeDrawer();"><i class="fa-solid fa-users"></i> الفريق</li>
             <li class="drawer-nav-item" onclick="switchTab('portfolio-view'); closeDrawer();"><i class="fa-solid fa-briefcase"></i> إدارة أعمالنا</li>
             <li class="drawer-nav-item" onclick="switchTab('about-video-view'); closeDrawer();"><i class="fa-solid fa-video"></i> فيديو من نحن</li>
             <li class="drawer-nav-item" onclick="switchTab('notifications-view'); closeDrawer();"><i class="fa-solid fa-bell"></i> الإشعارات</li>
@@ -666,6 +692,7 @@
             }
             if (viewId === 'orders-view') renderQueueOrders();
             if (viewId === 'accounts-view') renderAddedAccounts();
+            if (viewId === 'team-view') renderTeamAdmin();
             if (viewId === 'portfolio-view') renderPortfolio();
             if (viewId === 'about-video-view') loadAboutVideo();
             if (viewId === 'notifications-view') { renderNotificationsHistory(); loadAccountsForNotifications(); }
@@ -1113,7 +1140,7 @@
                     <div class="client-header-flex">
                         <img src="${escapeHtml(avatar)}" class="client-avatar" alt="صورة الحساب" onclick="window.open(this.src)">
                         <div class="client-info">
-                            <strong>الاسم:</strong> ${escapeHtml(acc.name || 'بدون اسم')}${isAdminAcc ? ' <span class="status-badge status-accepted" style="font-size:0.68rem; padding:2px 8px; vertical-align:middle;">👑 أدمن</span>' : ''}${acc.is_verified ? ' <span style="display:inline-block; background:#1d4ed8; color:#fff; font-size:0.68rem; padding:2px 8px; border-radius:10px; vertical-align:middle;"><i class="fa-solid fa-circle-check"></i> موثق</span>' : ''}<br>
+                            <strong>الاسم:</strong> ${escapeHtml(acc.name || 'بدون اسم')}${isAdminAcc ? ' <span class="status-badge status-accepted" style="font-size:0.68rem; padding:2px 8px; vertical-align:middle;">👑 أدمن</span>' : ''}${acc.is_verified ? ' <span style="display:inline-flex; align-items:center; gap:4px; color:#0ea5e9; font-weight:900; font-size:0.7rem; vertical-align:middle;">' + VERIFIED_SVG + ' موثق</span>' : ''}<br>
                             <strong>واتساب:</strong> <span style="font-family:monospace;">${escapeHtml(phone || '—')}</span><br>
                             <strong>الإيميل:</strong> <span dir="ltr" style="font-family:monospace; font-size:0.82rem;">${escapeHtml(acc.email || '—')}</span><br>
                             <strong>المدينة:</strong> ${escapeHtml(acc.city || '—')}<br>
@@ -1139,6 +1166,83 @@
                     </div>
                 </div>`;
             }).join('');
+        }
+
+        const VERIFIED_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-2px;" role="img" aria-label="موثق"><path fill="#0ea5e9" d="M12.00 1.15 L13.22 2.73 L14.03 4.42 L15.58 3.36 L17.42 2.60 L17.69 4.58 L17.55 6.45 L19.42 6.31 L21.40 6.57 L20.64 8.42 L19.58 9.97 L21.27 10.78 L22.85 12.00 L21.27 13.22 L19.58 14.03 L20.64 15.58 L21.40 17.42 L19.42 17.69 L17.55 17.55 L17.69 19.42 L17.42 21.40 L15.58 20.64 L14.03 19.58 L13.22 21.27 L12.00 22.85 L10.78 21.27 L9.97 19.58 L8.42 20.64 L6.58 21.40 L6.31 19.42 L6.45 17.55 L4.58 17.69 L2.60 17.43 L3.36 15.58 L4.42 14.03 L2.73 13.22 L1.15 12.00 L2.73 10.78 L4.42 9.97 L3.36 8.42 L2.60 6.57 L4.58 6.31 L6.45 6.45 L6.31 4.58 L6.57 2.60 L8.42 3.36 L9.97 4.42 L10.78 2.73 Z"/><path d="M7.3 12.6l2.3 2.3 4.9-5.2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+        async function renderTeamAdmin() {
+            const box = document.getElementById('team-container');
+            if (!box) return;
+            box.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:20px;">جارٍ تحميل الفريق...</div>';
+            const { data, error } = await _supabase.from('team').select('*').order('sort', { ascending: true, nullsFirst: false }).order('created_at', { ascending: true });
+            if (error) { box.innerHTML = '<div style="color:var(--bright-red);padding:20px;">تعذر التحميل: ' + escapeHtml(error.message) + '</div>'; return; }
+            const rows = data || [];
+            if (!rows.length) { box.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:24px;">مفيش أعضاء فريق. ضيف أول عضو من فوق.</div>'; return; }
+            box.innerHTML = rows.map(m => `
+                <div class="account-card">
+                    <div class="client-header-flex">
+                        <img src="${escapeHtml(m.photo || 'https://via.placeholder.com/50')}" class="client-avatar" alt="صورة العضو">
+                        <div class="client-info">
+                            <strong>الاسم:</strong> ${escapeHtml(m.name || '')}${m.verified ? ' ' + VERIFIED_SVG : ''}<br>
+                            <strong>الدور:</strong> ${escapeHtml(m.role || '—')}<br>
+                            <strong>واتساب:</strong> <span style="font-family:monospace;">${escapeHtml(m.whatsapp || '—')}</span><br>
+                            <strong>نبذة:</strong> ${escapeHtml(m.bio || '—')}
+                        </div>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+                        <span class="status-badge ${m.published ? 'status-accepted' : 'status-rejected'}">${m.published ? 'ظاهر على الموقع' : 'مخفي'}</span>
+                        <span class="status-badge ${m.verified ? 'status-working' : ''}">${m.verified ? 'موثق' : 'مش موثق'}</span>
+                    </div>
+                    <div style="display:flex; justify-content:flex-end; gap:6px; border-top:1px solid var(--border); padding-top:12px; margin-top:10px; flex-wrap:wrap;">
+                        <button class="btn-card-action" onclick="setTeamVerified('${escapeHtml(m.id)}', ${m.verified ? 'true' : 'false'})"><i class="fa-solid fa-circle-check" style="color:#0ea5e9;"></i> ${m.verified ? 'شيل التوثيق' : 'وثّق'}</button>
+                        <button class="btn-card-action" onclick="toggleTeamPublished('${escapeHtml(m.id)}', ${m.published ? 'true' : 'false'})"><i class="fa-solid fa-eye" style="color:var(--accent);"></i> ${m.published ? 'اخفيه من الموقع' : 'اظهره على الموقع'}</button>
+                        <button class="btn-card-action btn-delete" onclick="deleteTeamMember('${escapeHtml(m.id)}', '${escapeHtml(m.name || '')}')"><i class="fa-solid fa-trash"></i> حذف</button>
+                    </div>
+                </div>`).join('');
+        }
+
+        async function addTeamMember() {
+            const name = (document.getElementById('team-name').value || '').trim();
+            if (!name) { adminToast('اكتب اسم العضو'); return; }
+            const row = {
+                name: name,
+                role: (document.getElementById('team-role').value || '').trim(),
+                bio: (document.getElementById('team-bio').value || '').trim(),
+                photo: (document.getElementById('team-photo').value || '').trim(),
+                whatsapp: (document.getElementById('team-wa').value || '').trim(),
+                verified: !!document.getElementById('team-verified').checked,
+                published: !!document.getElementById('team-published').checked
+            };
+            const { error } = await _supabase.from('team').insert([row]);
+            if (error) { adminToast('❌ تعذر الإضافة: ' + error.message); return; }
+            document.getElementById('team-name').value = '';
+            document.getElementById('team-role').value = '';
+            document.getElementById('team-bio').value = '';
+            document.getElementById('team-photo').value = '';
+            document.getElementById('team-wa').value = '';
+            adminToast('✔ اتضاف عضو الفريق');
+            renderTeamAdmin();
+        }
+
+        async function setTeamVerified(id, isVerified) {
+            const { error } = await _supabase.from('team').update({ verified: !isVerified }).eq('id', id);
+            if (error) { adminToast('❌ تعذر التحديث: ' + error.message); return; }
+            adminToast(isVerified ? 'اتشالت علامة التوثيق' : '✔ بقى موثق');
+            renderTeamAdmin();
+        }
+
+        async function toggleTeamPublished(id, isPublished) {
+            const { error } = await _supabase.from('team').update({ published: !isPublished }).eq('id', id);
+            if (error) { adminToast('❌ تعذر التحديث: ' + error.message); return; }
+            renderTeamAdmin();
+        }
+
+        async function deleteTeamMember(id, name) {
+            if (!confirm('حذف ' + name + ' من الفريق؟')) return;
+            const { error } = await _supabase.from('team').delete().eq('id', id);
+            if (error) { adminToast('❌ تعذر الحذف: ' + error.message); return; }
+            adminToast('اتحذف من الفريق');
+            renderTeamAdmin();
         }
 
         async function setVerified(accId, isVerified) {
