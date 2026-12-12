@@ -1025,6 +1025,7 @@
 
         let accountsCache = [];
         let blockedCache = [];
+        let adminCache = [];
 
         function phoneDigits(s) {
             return String(s || '').replace(/\D/g, '').replace(/^20/, '0');
@@ -1035,11 +1036,12 @@
             if (!container) return;
             container.innerHTML = `<div style="text-align:center; color:var(--text-muted); padding:20px;">جارٍ تحميل حسابات العملاء من السحاب...</div>`;
 
-            const [profRes, liveRes, legacyRes, blockRes] = await Promise.all([
+            const [profRes, liveRes, legacyRes, blockRes, adminRes] = await Promise.all([
                 _supabase.from('profiles').select('*').order('created_at', { ascending: false }),
                 _supabase.from('customer_orders').select('user_id, phone, price, status, created_at'),
                 _supabase.from('orders').select('user_id, phone, timestamp'),
-                _supabase.from('blocked_users').select('id, phone')
+                _supabase.from('blocked_users').select('id, phone'),
+                _supabase.from('admins').select('user_id, email')
             ]);
 
             if (profRes.error) {
@@ -1051,6 +1053,7 @@
             const liveOrders = (!liveRes.error && liveRes.data) ? liveRes.data : [];
             const legacyOrders = (!legacyRes.error && legacyRes.data) ? legacyRes.data : [];
             blockedCache = (!blockRes.error && blockRes.data) ? blockRes.data : [];
+            adminCache = (!adminRes.error && adminRes.data) ? adminRes.data : [];
 
             accountsCache = profiles.map(p => {
                 const mine = liveOrders.filter(o => o.user_id === p.id);
@@ -1081,6 +1084,7 @@
                 const joined = acc.created_at ? new Date(acc.created_at).toLocaleString('ar-EG') : '—';
                 const accDigits = phoneDigits(acc.whatsapp);
                 const blockedRow = accDigits ? blockedCache.find(b => phoneDigits(b.phone) === accDigits) : null;
+                const isAdminAcc = adminCache.some(a => String(a.user_id || '') === String(acc.id || ''));
                 const avatar = acc.avatar_url || 'https://via.placeholder.com/50';
                 const phone = acc.whatsapp || '';
                 return `
@@ -1088,7 +1092,7 @@
                     <div class="client-header-flex">
                         <img src="${escapeHtml(avatar)}" class="client-avatar" alt="صورة الحساب" onclick="window.open(this.src)">
                         <div class="client-info">
-                            <strong>الاسم:</strong> ${escapeHtml(acc.name || 'بدون اسم')}<br>
+                            <strong>الاسم:</strong> ${escapeHtml(acc.name || 'بدون اسم')}${isAdminAcc ? ' <span class="status-badge status-accepted" style="font-size:0.68rem; padding:2px 8px; vertical-align:middle;">👑 أدمن</span>' : ''}<br>
                             <strong>واتساب:</strong> <span style="font-family:monospace;">${escapeHtml(phone || '—')}</span><br>
                             <strong>المدينة:</strong> ${escapeHtml(acc.city || '—')}<br>
                             <strong>تاريخ التسجيل:</strong> ${escapeHtml(joined)}
