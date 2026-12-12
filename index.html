@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>A&M Code | لوحة التحكم السحابية (زرِت ونظيف)</title>
+    <title>إدارة MA Code | لوحة التحكم</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -175,7 +175,7 @@
             <div style="font-size: 2.8rem; color: var(--accent); margin-bottom: 15px; text-shadow: 0 0 20px var(--accent-glow);">
                 <i class="fa-solid fa-user-shield"></i>
             </div>
-            <h2>دخول الأدمن الآمن</h2>
+            <h2>إدارة MA Code</h2>
             <p>أدخل الإيميل وباسورد الأدمن المعتمدين لنخبة التطوير</p>
             <input type="email" id="admin-email" class="auth-input" placeholder="admin@amcode.com">
             <input type="password" id="admin-password" class="auth-input" placeholder="كلمة المرور">
@@ -2005,6 +2005,57 @@ async function renderRecoveryRequests() {
   };
   document.addEventListener("DOMContentLoaded", function () { setTimeout(refresh, 1500); });
   setInterval(refresh, 25000);
+})();
+
+</script>
+<script>
+
+/* إعدادات إشعارات الإدارة */
+(function () {
+  function client() { try { if (typeof _supabase !== "undefined" && _supabase) return _supabase; } catch (e) {} return null; }
+  function rowHtml(r) {
+    return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);">' +
+      '<div style="font-size:.9rem;line-height:1.7;">' + r.label + '</div>' +
+      '<button type="button" data-key="' + r.key + '" class="notif-toggle" style="min-width:88px;border:0;border-radius:999px;padding:8px 12px;font-weight:800;cursor:pointer;background:' + (r.enabled ? "#10b981" : "#e2e8f0") + ';color:' + (r.enabled ? "#fff" : "#111") + ';">' + (r.enabled ? "مفعّل" : "مقفول") + '</button></div>';
+  }
+  async function load() {
+    var host = document.getElementById("settings-view");
+    if (!host) return;
+    var cl = client();
+    if (!cl) return;
+    var res = await cl.from("notification_settings").select("key,label,enabled").order("label");
+    if (res.error) return;
+    var rows = res.data || [];
+    var html = '<div id="notif-settings-card" class="info-card" style="margin-bottom:14px;">' +
+      '<div style="font-weight:800;margin-bottom:6px;">🔔 إشعارات الإدارة — مين يوصله إيه</div>' +
+      '<div style="font-size:.8rem;color:var(--text-muted);margin-bottom:8px;">أي تغيير بيتحفظ على طول في الداتابيز.</div>' +
+      rows.map(rowHtml).join("") +
+      '<button type="button" id="notif-test-btn" style="margin-top:12px;width:100%;background:#111;color:#fff;border:0;border-radius:12px;padding:11px;font-weight:800;cursor:pointer;">ابعت إشعار تجريبي للموبايل</button>' +
+      '<div id="notif-test-msg" style="font-size:.8rem;margin-top:8px;color:var(--text-muted);"></div></div>';
+    var old = document.getElementById("notif-settings-card");
+    if (old) old.outerHTML = html; else host.insertAdjacentHTML("afterbegin", html);
+    Array.prototype.forEach.call(document.querySelectorAll(".notif-toggle"), function (b) {
+      b.onclick = async function () {
+        var key = b.getAttribute("data-key");
+        var on = b.textContent.trim() === "مفعّل";
+        b.disabled = true;
+        var r = await cl.from("notification_settings").update({ enabled: !on, updated_at: new Date().toISOString() }).eq("key", key);
+        b.disabled = false;
+        if (r.error) { b.style.background = "#ff3366"; b.textContent = "خطأ"; return; }
+        load();
+      };
+    });
+    var t = document.getElementById("notif-test-btn");
+    if (t) t.onclick = async function () {
+      var m = document.getElementById("notif-test-msg");
+      t.disabled = true; m.textContent = "بنبعت...";
+      var r = await cl.rpc("admin_test_push");
+      t.disabled = false;
+      m.textContent = r.error ? ("حصلت مشكلة: " + r.error.message) : "اتبعت. لو المفتاح مفعّل عندك، هيوصلك على الموبايل.";
+    };
+  }
+  document.addEventListener("DOMContentLoaded", function () { setTimeout(load, 2500); });
+  setInterval(load, 30000);
 })();
 
 </script>
