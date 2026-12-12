@@ -603,8 +603,8 @@
         // مفتاح مؤقت للتجربة: يوضح هل الإيميل غلط أم كلمة المرور. للإرجاع: اجعلها false
         const SHOW_LOGIN_DETAILS = true;
         async function loginAdmin() {
-            const email = document.getElementById('admin-email').value.trim();
-            const password = document.getElementById('admin-password').value.trim();
+            const email = String(document.getElementById('admin-email').value || '').replace(/[\s\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, '').toLowerCase();
+            const password = document.getElementById('admin-password').value || '';
             const errorMsg = document.getElementById('pass-error');
             if (!email || !password) {
                 errorMsg.innerText = "يرجى إدخال البريد وكلمة المرور!";
@@ -615,9 +615,16 @@
             if (error || !data.session) {
                 let loginMsg = "خطأ في البريد أو كلمة المرور!";
                 if (SHOW_LOGIN_DETAILS) {
-                    const { data: emailExists, error: lookupErr } = await _supabase.rpc('login_email_exists', { p_email: email });
-                    if (!lookupErr && emailExists === false) loginMsg = "الإيميل غلط";
-                    else if (!lookupErr && emailExists === true) loginMsg = "كلمة المرور غلط";
+                    const adminLookup = await _supabase.rpc('login_email_exists', { p_email: email });
+                    const isAdminEmail = (!adminLookup.error && typeof adminLookup.data === 'boolean') ? adminLookup.data : null;
+                    if (isAdminEmail === true) {
+                        loginMsg = "كلمة المرور غلط";
+                    } else if (isAdminEmail === false) {
+                        const anyAccount = await _supabase.rpc('login_account_exists', { p_email: email });
+                        const accountExists = (!anyAccount.error && typeof anyAccount.data === 'boolean') ? anyAccount.data : null;
+                        if (accountExists === true) loginMsg = "الإيميل ده مش حساب أدمن";
+                        else if (accountExists === false) loginMsg = "الإيميل غلط";
+                    }
                 }
                 errorMsg.innerText = loginMsg;
                 errorMsg.style.display = 'block';
