@@ -762,6 +762,7 @@
                     dateText: ts ? new Date(ts).toLocaleString('ar-EG') : '',
                     desc: o.desc || '',
                     avatar: o.avatar || '',
+                    selfie_path: o.selfie_path || '',
                     audioUrl: o.audioUrl || '',
                     imgUrl: o.imgUrl || '',
                     assigned: o.assigned_to || '',
@@ -893,7 +894,7 @@
                     </div>
 
                     <div class="client-header-flex">
-                        ${r.avatar ? `<img src="${escapeHtml(r.avatar)}" class="client-avatar" alt="سيلفي" onclick="window.open(this.src)">` : ''}
+                        ${(r.selfie_path || r.avatar) ? `<img ${r.selfie_path ? `data-selfie="${escapeHtml(r.selfie_path)}"` : ''} src="${r.selfie_path ? 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' : escapeHtml(r.avatar)}" class="client-avatar" alt="سيلفي" onclick="window.open(this.src)">` : ''}
                         <div class="client-info">
                             <strong>العميل:</strong> ${escapeHtml(r.name || '—')}<br>
                             <strong>الهاتف:</strong> <span style="font-family:monospace;">${safePhone || '—'}</span><br>
@@ -925,6 +926,13 @@
                     </div>
                 </div>`;
             }).join('');
+
+            /* سيلفي التحقق في مخزن خاص — رابط مؤقت للأدمن بس */
+            container.querySelectorAll('img[data-selfie]').forEach(el => {
+                signStoragePath(el.getAttribute('data-selfie'), 'verification').then(u => {
+                    if (u) el.src = u; else el.remove();
+                });
+            });
         }
 
         async function updateOrderMeta(id, field, value) {
@@ -1031,6 +1039,17 @@
             return String(s || '').replace(/\D/g, '').replace(/^20/, '0');
         }
 
+        /* الصور بقت في مخزن خاص: بنعمل رابط مؤقت للأدمن بدل الرابط العام */
+        async function signStoragePath(v, bucket) {
+            const s = String(v || '').trim();
+            if (!s) return '';
+            if (/^(https?:\/\/|data:)/i.test(s)) return s;
+            try {
+                const { data } = await _supabase.storage.from(bucket).createSignedUrl(s, 3600);
+                return (data && data.signedUrl) ? data.signedUrl : '';
+            } catch (e) { return ''; }
+        }
+
         async function renderAddedAccounts() {
             const container = document.getElementById('accounts-container');
             if (!container) return;
@@ -1059,6 +1078,10 @@
                 const spend = mine.reduce((sum, o) => sum + (Number(o.price) || 0), 0);
                 return Object.assign({}, p, { orders_count: mine.length + byPhone.length, spend: spend });
             });
+            /* صورة الحساب في مخزن خاص: رابط مؤقت للأدمن */
+            for (const acc of accountsCache) {
+                acc.photo_signed = acc.avatar_url ? await signStoragePath(acc.avatar_url, 'profile-photos') : '';
+            }
 
             applyAccountsFilter();
         }
@@ -1083,7 +1106,7 @@
                 const accDigits = phoneDigits(acc.whatsapp);
                 const blockedRow = accDigits ? blockedCache.find(b => phoneDigits(b.phone) === accDigits) : null;
                 const isAdminAcc = !!acc.is_admin;
-                const avatar = acc.avatar_url || 'https://via.placeholder.com/50';
+                const avatar = acc.photo_signed || (/^(https?:\/\/|data:)/i.test(String(acc.avatar_url || '')) ? acc.avatar_url : '') || 'https://via.placeholder.com/50';
                 const phone = acc.whatsapp || '';
                 return `
                 <div class="account-card">
