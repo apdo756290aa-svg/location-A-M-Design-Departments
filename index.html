@@ -615,7 +615,11 @@
                 errorMsg.style.display = 'block';
                 return;
             }
-            const { data, error } = await _supabase.auth.signInWithPassword({ email, password });
+            let { data, error } = await _supabase.auth.signInWithPassword({ email, password });
+            const passwordTrimmed = password.replace(/^[\s\u200b-\u200f\u202a-\u202e\u2060\ufeff]+|[\s\u200b-\u200f\u202a-\u202e\u2060\ufeff]+$/g, '');
+            if ((error || !data.session) && passwordTrimmed && passwordTrimmed !== password) {
+                ({ data, error } = await _supabase.auth.signInWithPassword({ email, password: passwordTrimmed }));
+            }
             if (error || !data.session) {
                 let loginMsg = "خطأ في البريد أو كلمة المرور!";
                 if (SHOW_LOGIN_DETAILS) {
