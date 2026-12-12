@@ -1547,10 +1547,9 @@ async function renderRecoveryRequests() {
                     tag: 'notif-' + notifId
                 };
                 if (targetType === 'single') {
-                    const digits = String(targetPhone || '').replace(/\D/g, '');
-                    const local = digits.replace(/^20/, '').replace(/^0/, '');
-                    const { data: prof } = await _supabase.from('profiles').select('id, whatsapp').or('whatsapp.eq.' + digits + ',whatsapp.eq.0' + local);
-                    const pid = (prof && prof.length) ? prof[0].id : null;
+                    const digits = String(targetPhone || '').replace(/[^0-9]/g, '');
+                    const rpc = await _supabase.rpc('admin_profile_by_phone', { p_phone: digits });
+                    const pid = (rpc && !rpc.error) ? rpc.data : null;
                     if (!pid) {
                         pushMsg = ' (مفيش حساب بالرقم ده، فالإشعار اتحفظ بس مش هيوصل موبايل)';
                     } else {
