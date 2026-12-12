@@ -1572,9 +1572,9 @@ async function renderRecoveryRequests() {
                     });
                     const j = await r.json().catch(() => ({}));
                     if (j && typeof j.total === 'number') {
-                        pushMsg = j.total === 0
-                            ? ' (العميل مش مفعّل الإشعارات، الإشعار اتحفظ على حسابه بس)'
-                            : ' (وصل على موبايل العميل)';
+                        if (j.total === 0) pushMsg = ' (العميل مش مفعّل الإشعارات، الإشعار اتحفظ على حسابه بس)';
+                        else if (!j.sent) pushMsg = ' (الإشعار اتحفظ، بس الجهاز مش مستجيب دلوقتي)';
+                        else pushMsg = ' (وصل على موبايل العميل)';
                     }
                 }
             } catch (e) { pushMsg = ''; }
