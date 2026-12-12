@@ -1113,7 +1113,7 @@
                     <div class="client-header-flex">
                         <img src="${escapeHtml(avatar)}" class="client-avatar" alt="صورة الحساب" onclick="window.open(this.src)">
                         <div class="client-info">
-                            <strong>الاسم:</strong> ${escapeHtml(acc.name || 'بدون اسم')}${isAdminAcc ? ' <span class="status-badge status-accepted" style="font-size:0.68rem; padding:2px 8px; vertical-align:middle;">👑 أدمن</span>' : ''}<br>
+                            <strong>الاسم:</strong> ${escapeHtml(acc.name || 'بدون اسم')}${isAdminAcc ? ' <span class="status-badge status-accepted" style="font-size:0.68rem; padding:2px 8px; vertical-align:middle;">👑 أدمن</span>' : ''}${acc.is_verified ? ' <span style="display:inline-block; background:#1d4ed8; color:#fff; font-size:0.68rem; padding:2px 8px; border-radius:10px; vertical-align:middle;"><i class="fa-solid fa-circle-check"></i> موثق</span>' : ''}<br>
                             <strong>واتساب:</strong> <span style="font-family:monospace;">${escapeHtml(phone || '—')}</span><br>
                             <strong>الإيميل:</strong> <span dir="ltr" style="font-family:monospace; font-size:0.82rem;">${escapeHtml(acc.email || '—')}</span><br>
                             <strong>المدينة:</strong> ${escapeHtml(acc.city || '—')}<br>
@@ -1130,6 +1130,7 @@
                         <button class="btn-card-action btn-wa-a" onclick="waOrder('${escapeHtml(phone)}', 'حساب')"><i class="fa-brands fa-whatsapp"></i> واتساب</button>
                         <button class="btn-card-action" onclick="showAccountOrders('${escapeHtml(phone)}')"><i class="fa-solid fa-receipt" style="color:var(--accent);"></i> طلباته</button>
                         <button class="btn-card-action" onclick="sendDirectNotificationToAccount('${escapeHtml(phone)}')"><i class="fa-solid fa-bell"></i> إشعار خاص</button>
+                        <button class="btn-card-action" onclick="setVerified('${escapeHtml(acc.id)}', ${acc.is_verified ? 'true' : 'false'})"><i class="fa-solid fa-circle-check" style="color:#3b9dff;"></i> ${acc.is_verified ? 'شيل التوثيق' : 'وثّق'}</button>
                         <button class="btn-card-action" onclick="resetAccountPassword('${escapeHtml(acc.id)}', '${escapeHtml(acc.name || '')}', '${escapeHtml(phone)}')"><i class="fa-solid fa-key" style="color:var(--accent);"></i> إعادة تعيين كلمة المرور</button>
                         ${blockedRow
                             ? `<button class="btn-card-action" onclick="unblockAccount('${escapeHtml(phone)}')"><i class="fa-solid fa-unlock" style="color:var(--accent-green);"></i> إلغاء الحظر</button>`
@@ -1138,6 +1139,20 @@
                     </div>
                 </div>`;
             }).join('');
+        }
+
+        async function setVerified(accId, isVerified) {
+            if (!accId) { adminToast('مفيش حساب'); return; }
+            const { data, error } = await _supabase.rpc('admin_set_verified', { p_user: accId, p_verified: !isVerified });
+            if (error) { adminToast('❌ تعذر تحديث التوثيق: ' + error.message); return; }
+            if (data && data.ok) {
+                adminToast(isVerified ? 'اتشالت علامة التوثيق' : '✔ الحساب بقى موثق');
+                renderAddedAccounts();
+            } else if (data && data.message === 'protected') {
+                adminToast('الحساب ده موثق دايمًا');
+            } else {
+                adminToast('❌ مش قادر أعدّل التوثيق');
+            }
         }
 
         async function resetAccountPassword(accId, name, phone) {
