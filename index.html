@@ -1832,9 +1832,10 @@ async function renderRecoveryRequests() {
     if (sub) { try { await sub.unsubscribe(); } catch (e) {} }
     if (endpoint) {
       try {
-        await fetch(CFG.supabaseUrl + "/rest/v1/push_subscriptions?endpoint=eq." + encodeURIComponent(endpoint), {
-          method: "DELETE",
-          headers: headers(session)
+        await fetch(CFG.supabaseUrl + "/rest/v1/rpc/delete_push_subscription", {
+          method: "POST",
+          headers: headers(session),
+          body: JSON.stringify({ p_endpoint: endpoint })
         });
       } catch (e) {}
     }
