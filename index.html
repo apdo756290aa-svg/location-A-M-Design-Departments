@@ -605,7 +605,7 @@
         checkInitialAuth();
 
         // مفتاح مؤقت للتجربة: يوضح هل الإيميل غلط أم كلمة المرور. للإرجاع: اجعلها false
-        const SHOW_LOGIN_DETAILS = true;
+        const SHOW_LOGIN_DETAILS = false;
         async function loginAdmin() {
             const email = String(document.getElementById('admin-email').value || '').replace(/[\s\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, '').toLowerCase();
             const password = document.getElementById('admin-password').value || '';
