@@ -196,6 +196,10 @@
             </div>
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                 <button class="btn-card-action" onclick="testAlertSound()" title="تجربة صوت التنبيه"><i class="fa-solid fa-volume-high" style="color:var(--accent);"></i> صوت</button>
+                <button class="btn-nav-icon" onclick="openAdminNotifBell()" title="الإشعارات" style="position:relative;">
+                    <i class="fa-solid fa-bell"></i>
+                    <span id="admin-notif-badge" style="display:none;position:absolute;top:-6px;left:-6px;min-width:18px;height:18px;border-radius:9px;background:#ef4444;color:#fff;font-size:.7rem;font-weight:800;align-items:center;justify-content:center;padding:0 4px;">0</span>
+                </button>
                 <button class="btn-nav-icon" onclick="toggleTheme()" title="تبديل الإضاءة"><i class="fa-solid fa-moon" id="theme-icon"></i></button>
                 <button class="btn-logout" onclick="logoutAdmin()"><i class="fa-solid fa-right-from-bracket"></i> خروج</button>
                 <button class="btn-nav-icon" id="open-drawer-btn"><i class="fa-solid fa-bars"></i></button>
@@ -635,6 +639,7 @@
         }
 
         function bootAdminDashboard() {
+            refreshAdminNotifBadge();
             loadSystemSettings();
             renderQueueOrders();
             renderAddedAccounts();
@@ -1622,20 +1627,45 @@ async function renderRecoveryRequests() {
             renderNotificationsHistory();
         }
 
-        async function renderNotificationsHistory() {
-            const container = document.getElementById('notifications-history-container');
-            const { data: notifs } = await _supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(25);
-            container.innerHTML = (!notifs || !notifs.length)
-                ? `<div style="text-align:center; color:var(--text-muted); padding:20px;">لا توجد إشعارات مرسلة</div>`
-                : notifs.map(n => `
-                    <div class="info-card">
-                        <strong style="color:var(--accent);">📢 ${escapeHtml(n.title)}</strong>
-                        <p style="font-size:0.88rem; margin:6px 0;">${escapeHtml(n.body)}</p>
-                        <div style="font-size:0.78rem; color:var(--accent-orange);">المستهدف: ${escapeHtml(n.target_phone)} • ${escapeHtml(n.sent_at || '')}</div>
-                    </div>`).join('');
+        async function refreshAdminNotifBadge() {
+            const badge = document.getElementById('admin-notif-badge');
+            if (!badge) return;
+            try {
+                const { data, error } = await _supabase.rpc('admin_notifications');
+                if (error || !data) { badge.style.display = 'none'; return; }
+                const unread = data.filter(n => !n.is_read).length;
+                if (unread > 0) { badge.textContent = unread > 99 ? '99+' : String(unread); badge.style.display = 'flex'; }
+                else { badge.style.display = 'none'; }
+            } catch (e) { badge.style.display = 'none'; }
         }
 
-        async function renderAdminReviews() {
+        function openAdminNotifBell() { switchTab('notifications-view'); }
+
+        async function renderNotificationsHistory() {
+            const container = document.getElementById('notifications-history-container');
+            const { data: notifs, error } = await _supabase.rpc('admin_notifications');
+            if (error) {
+                container.innerHTML = '<div style="text-align:center; color:var(--text-muted); padding:20px;">تعذر تحميل الإشعارات، جرب تحديث الصفحة.</div>';
+                return;
+            }
+            const list = notifs || [];
+            container.innerHTML = (!list.length)
+                ? '<div style="text-align:center; color:var(--text-muted); padding:20px;">لا توجد إشعارات</div>'
+                : list.map(n => `
+                <div class="info-card" style="${n.is_read ? '' : 'border-right:3px solid var(--accent);'}">
+                    <strong style="color:var(--accent);">${n.is_read ? '📢' : '🔴'} ${escapeHtml(n.title)}</strong>
+                    <p style="font-size:0.88rem; margin:6px 0;">${escapeHtml(n.body)}</p>
+                    <div style="font-size:0.78rem; color:var(--accent-orange);">${escapeHtml(n.audience === 'admin' ? 'إدارة' : (n.target_phone || ''))} • ${escapeHtml(n.sent_at || (n.created_at ? new Date(n.created_at).toLocaleString('ar-EG') : ''))}</div>
+                </div>`).join('');
+            const unreadIds = list.filter(n => !n.is_read).map(n => n.id);
+            if (unreadIds.length) {
+                await _supabase.rpc('admin_mark_notifications_read', { p_ids: unreadIds });
+                refreshAdminNotifBadge();
+            }
+        }
+
+        setInterval(() => { if (document.getElementById('admin-notif-badge')) refreshAdminNotifBadge(); }, 60000);
+                async function renderAdminReviews() {
             const container = document.getElementById('admin-reviews-container');
             const { data } = await _supabase.from('reviews').select('*').order('created_at', { ascending: false });
             container.innerHTML = (!data || !data.length)
