@@ -1579,8 +1579,9 @@ async function renderRecoveryRequests() {
             if (!title || !body) { alert('يرجى كتابة عنوان الإشعار ونصه!'); return; }
             if (targetType === 'single' && !String(targetPhone || '').replace(/[^0-9]/g, '')) { alert('اختار العميل الأول من القائمة.'); return; }
             const notifId = Date.now().toString();
-            const { error } = await _supabase.from('notifications').insert([{ id: notifId, target_phone: targetPhone, title, body, sent_at: new Date().toLocaleString('ar-EG') }]);
+            const { error } = await _supabase.from('notifications').insert([{ id: notifId, target_phone: targetPhone, title, body, sent_at: new Date().toLocaleString('ar-EG'), audience: 'customer', event: 'direct' }]);
             if (error) { alert('❌ فشل الإرسال: ' + error.message); return; }
+            try { renderNotificationsHistory(); refreshAdminNotifBadge(); } catch (e) {}
             let pushMsg = '';
             try {
                 const sess = (await _supabase.auth.getSession()).data.session;
@@ -1633,7 +1634,7 @@ async function renderRecoveryRequests() {
             try {
                 const { data, error } = await _supabase.rpc('admin_notifications');
                 if (error || !data) { badge.style.display = 'none'; return; }
-                const unread = data.filter(n => !n.is_read).length;
+                const unread = data.filter(n => !n.is_read && n.audience === 'admin').length;
                 if (unread > 0) { badge.textContent = unread > 99 ? '99+' : String(unread); badge.style.display = 'flex'; }
                 else { badge.style.display = 'none'; }
             } catch (e) { badge.style.display = 'none'; }
