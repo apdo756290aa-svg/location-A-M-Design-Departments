@@ -1346,10 +1346,33 @@ async function renderRecoveryRequests() {
 
         async function resetAccountPassword(accId, name, phone) {
             if (!accId) { adminToast('مفيش حساب'); return; }
-            const label = name ? `${name} (${phone})` : phone;
-            if (!confirm(`إعادة تعيين كلمة مرور ${label}؟\nهيتعمل باسورد مؤقت تقدر تقوله للعميل، وأي جلسة مفتوحة له هتتقفل.`)) return;
-            const { data, error } = await _supabase.rpc('admin_reset_password', { p_user_id: accId });
-            if (error) { adminToast('❌ تعذر التعيين: ' + error.message); return; }
+            const label = name ? (name + ' (' + phone + ')') : phone;
+            const typed = window.prompt('إعادة تعيين كلمة مرور ' + label + '؟\n\nهيتعمل باسورد مؤقت، وأي جلسة مفتوحة للحساب ده هتتقفل.\n\nللتأكيد اكتب رقم الواتساب بالكامل:', '');
+            if (typed === null) return;
+            const typedDigits = String(typed).replace(/[^0-9]/g, '');
+            const phoneDigits = String(phone || '').replace(/[^0-9]/g, '');
+            if (!phoneDigits || typedDigits !== phoneDigits) {
+                adminToast('❌ مفيش تأكيد مطابق، مفيش أي تغيير.');
+                return;
+            }
+            doResetPassword(accId, label);
+        }
+
+        async function doResetPassword(accId, label, confirmPhrase) {
+            const payload = { p_user_id: accId };
+            if (confirmPhrase) payload.p_confirm = confirmPhrase;
+            const { data, error } = await _supabase.rpc('admin_reset_password', payload);
+            if (error) {
+                const msg = String(error.message || '');
+                if (msg.indexOf('تأكيد إعادة تعيين أدمن') >= 0) {
+                    const typed = window.prompt('⚠️ ' + label + ' حساب أدمن.\n\nإعادة تعيين باسورد أدمن هتقفل كل جلساته.\nلو متأكد اكتب العبارة بالحرف:\nتأكيد إعادة تعيين أدمن', '');
+                    if (typed === null) return;
+                    if (typed.trim() !== 'تأكيد إعادة تعيين أدمن') { adminToast('❌ العبارة مش مطابقة، مفيش أي تغيير.'); return; }
+                    return doResetPassword(accId, label, 'تأكيد إعادة تعيين أدمن');
+                }
+                adminToast('❌ تعذر التعيين: ' + msg);
+                return;
+            }
             showTempPassword(data, label);
         }
 
