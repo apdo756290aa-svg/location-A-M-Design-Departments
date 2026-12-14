@@ -70,6 +70,7 @@
         /* Compact Stats Counters Grid (Side-by-Side & Clean) */
         .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
         @media (max-width: 768px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+        .analytics-range.active { background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff; border-color: var(--accent); }
         .stat-box { background: linear-gradient(145deg, var(--surface), rgba(212,175,55,0.05)); border: 1.5px solid var(--border); border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; }
         .stat-box .num { font-size: 1.3rem; font-weight: 900; color: var(--accent); line-height: 1.2; }
         .stat-box .lbl { font-size: 0.74rem; color: var(--text-muted); font-weight: 700; }
@@ -262,6 +263,7 @@
             <button class="pill-btn" onclick="switchTab('blocked-view', this)"><i class="fa-solid fa-ban"></i> البلوك</button>
             <button class="pill-btn" onclick="switchTab('age-verify-view', this)"><i class="fa-solid fa-id-card"></i> التأكد من العمر</button>
             <button class="pill-btn" onclick="switchTab('services-view', this)"><i class="fa-solid fa-list-check"></i> الخدمات</button>
+            <button class="pill-btn" onclick="switchTab('analytics-view', this)"><i class="fa-solid fa-chart-line"></i> التحليلات</button>
             <button class="pill-btn" onclick="switchTab('settings-view', this)"><i class="fa-solid fa-gear"></i> الإعدادات والنسخ</button>
         </div>
 
@@ -445,6 +447,23 @@
             <div id="services-list-box">جارٍ تحميل الخدمات...</div>
         </div>
 
+        <!-- VIEW: ANALYTICS -->
+        <div id="analytics-view" class="tab-view">
+            <div class="section-bar"><div class="section-title"><i class="fa-solid fa-chart-line"></i> تحليلات الموقع</div></div>
+
+            <div class="info-card" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                <span style="font-weight:900; font-size:.85rem;">الفترة:</span>
+                <button class="btn-card-action analytics-range active" onclick="setAnalyticsRange(7, this)">آخر 7 أيام</button>
+                <button class="btn-card-action analytics-range" onclick="setAnalyticsRange(30, this)">آخر 30 يوم</button>
+                <button class="btn-card-action analytics-range" onclick="setAnalyticsRange(0, this)">من الأول</button>
+                <button class="btn-card-action" onclick="renderAnalytics()" style="margin-inline-start:auto;"><i class="fa-solid fa-rotate"></i> تحديث</button>
+            </div>
+
+            <div id="analytics-body">
+                <div class="info-card" style="text-align:center; color:var(--text-muted); padding:22px;">جارٍ حساب التحليلات...</div>
+            </div>
+        </div>
+
         <!-- VIEW 8: SETTINGS & BACKUP -->
         <div id="settings-view" class="tab-view">
             <div class="section-bar"><div class="section-title"><i class="fa-solid fa-sliders"></i> إعدادات الأرقام والنسخ الاحتياطي</div></div>
@@ -483,6 +502,7 @@
             <li class="drawer-nav-item" onclick="switchTab('blocked-view'); closeDrawer();"><i class="fa-solid fa-ban"></i> البلوك</li>
             <li class="drawer-nav-item" onclick="switchTab('age-verify-view'); closeDrawer();"><i class="fa-solid fa-id-card"></i> التأكد من العمر</li>
             <li class="drawer-nav-item" onclick="switchTab('services-view'); closeDrawer();"><i class="fa-solid fa-list-check"></i> الخدمات</li>
+            <li class="drawer-nav-item" onclick="switchTab('analytics-view'); closeDrawer();"><i class="fa-solid fa-chart-line"></i> التحليلات</li>
             <li class="drawer-nav-item" onclick="switchTab('settings-view'); closeDrawer();"><i class="fa-solid fa-gear"></i> الإعدادات والنسخ</li>
         </ul>
     </div>
@@ -727,6 +747,134 @@
             document.getElementById('theme-icon').className = document.body.classList.contains('light-mode') ? "fa-solid fa-sun" : "fa-solid fa-moon";
         }
 
+        /* ========== تحليلات الموقع ========== */
+        let analyticsRangeDays = 7;
+
+        function setAnalyticsRange(days, btn) {
+            analyticsRangeDays = Number(days) || 0;
+            document.querySelectorAll('.analytics-range').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            renderAnalytics();
+        }
+        function anNum(n) { return Number(n || 0).toLocaleString('en-US'); }
+        function anPct(n) { return (Number(n || 0)).toFixed(1) + '%'; }
+        function anDay(d) {
+            const parts = String(d || '').split('-');
+            return parts.length === 3 ? (parts[2] + '/' + parts[1]) : String(d || '');
+        }
+        function anPageLabel(id) {
+            const names = {
+                home: 'الرئيسية', about: 'من نحن', profile: 'فريقنا', account: 'حسابي',
+                tracking: 'تتبع الطلب', services: 'الخدمات', pricing: 'الباقات والأسعار',
+                calc: 'احسب سعرك', demos: 'الديمو', order: 'طلب موقع', guide: 'شرح الموقع',
+                settings: 'الإعدادات', protection: 'الأمان', login: 'صفحة الدخول'
+            };
+            return names[id] || String(id || '');
+        }
+        function anStatBox(value, label, icon, color, hint) {
+            return '<div class="stat-box" style="flex-direction:column; align-items:stretch; gap:4px;">'
+                + '<div style="display:flex; align-items:center; justify-content:space-between;">'
+                + '<div class="num" style="color:' + color + ';">' + value + '</div>'
+                + '<i class="fa-solid ' + icon + '" style="font-size:1.1rem; color:' + color + '; opacity:.85;"></i>'
+                + '</div>'
+                + '<div class="lbl">' + label + '</div>'
+                + (hint ? '<div style="font-size:.66rem; color:var(--text-muted);">' + hint + '</div>' : '')
+                + '</div>';
+        }
+        async function renderAnalytics() {
+            const box = document.getElementById('analytics-body');
+            if (!box) return;
+            box.innerHTML = '<div class="info-card" style="text-align:center; color:var(--text-muted); padding:22px;">جارٍ حساب التحليلات...</div>';
+            const { data, error } = await _supabase.rpc('admin_analytics', { p_days: analyticsRangeDays });
+            if (error || !data) {
+                box.innerHTML = '<div class="info-card" style="color:var(--bright-red); font-weight:800;">مش قادر أجيب التحليلات: '
+                    + escapeHtml((error && error.message) || 'مفيش بيانات') + '</div>';
+                return;
+            }
+            const pv = Number(data.pv || 0);
+            const visitors = Number(data.visitors || 0);
+            const bounces = Number(data.bounces || 0);
+            const accounts = Number(data.new_accounts || 0);
+            const orders = Number(data.orders || 0);
+            const bounceRate = Number(data.bounce_rate || 0);
+            const cvrSignup = Number(data.cvr_signup || 0);
+            const cvrOrder = Number(data.cvr_order || 0);
+            const series = Array.isArray(data.series) ? data.series : [];
+            const pages = Array.isArray(data.pages) ? data.pages : [];
+            const periodLabel = analyticsRangeDays === 0 ? 'من أول ما التتبع اشتغل' : ('آخر ' + analyticsRangeDays + ' يوم');
+
+            let html = '';
+
+            html += '<div class="stats-grid" style="grid-template-columns:repeat(2,1fr); gap:10px;">';
+            html += anStatBox(anNum(pv), 'مشاهدات الصفحة (PV)', 'fa-eye', 'var(--accent)', periodLabel);
+            html += anStatBox(anNum(visitors), 'زوار فريدين', 'fa-users', '#38bdf8', 'عدد الجلسات');
+            html += anStatBox(anPct(bounceRate), 'معدل الارتداد', 'fa-arrow-right-from-bracket', 'var(--accent-orange)', anNum(bounces) + ' من ' + anNum(visitors) + ' زيارة');
+            html += anStatBox(anPct(cvrSignup), 'معدل التحويل (تسجيل)', 'fa-user-plus', 'var(--accent-green)', anNum(accounts) + ' حساب جديد');
+            html += '</div>';
+
+            html += '<div class="info-card">'
+                + '<h3 style="color:var(--accent); font-size:.95rem; margin-bottom:6px;"><i class="fa-solid fa-cart-shopping"></i> معدل التحويل (طلب)</h3>'
+                + '<div style="display:flex; align-items:baseline; gap:10px; flex-wrap:wrap;">'
+                + '<div style="font-size:1.8rem; font-weight:900; color:var(--accent-green);">' + anPct(cvrOrder) + '</div>'
+                + '<div style="font-size:.8rem; color:var(--text-muted);">' + anNum(orders) + ' طلب من ' + anNum(visitors) + ' زائر فريد</div>'
+                + '</div></div>';
+
+            if (series.length) {
+                const shown = series.slice(-14);
+                const maxPv = Math.max.apply(null, shown.map(s2 => Number(s2.pv) || 0).concat([1]));
+                let bars = '';
+                shown.forEach(s2 => {
+                    const p = Number(s2.pv) || 0;
+                    const h = Math.max(3, Math.round(p / maxPv * 110));
+                    bars += '<div title="' + escapeHtml(s2.day + ' — ' + p + ' مشاهدة') + '" style="flex:1; min-width:12px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px;">'
+                        + '<div style="font-size:.6rem; font-weight:800; color:var(--text-muted);">' + anNum(p) + '</div>'
+                        + '<div style="width:100%; max-width:26px; height:' + h + 'px; border-radius:6px 6px 2px 2px; background:linear-gradient(180deg, var(--accent), var(--primary));"></div>'
+                        + '<div style="font-size:.56rem; color:var(--text-muted); white-space:nowrap;">' + escapeHtml(anDay(s2.day)) + '</div>'
+                        + '</div>';
+                });
+                html += '<div class="info-card">'
+                    + '<h3 style="color:var(--accent); font-size:.95rem; margin-bottom:10px;"><i class="fa-solid fa-chart-column"></i> المشاهدات يوم بيوم'
+                    + (series.length > 14 ? ' (آخر 14 يوم)' : '') + '</h3>'
+                    + '<div style="display:flex; align-items:flex-end; gap:4px; height:150px;">' + bars + '</div>'
+                    + '</div>';
+            } else {
+                html += '<div class="info-card" style="text-align:center; color:var(--text-muted); padding:18px;">لسه مفيش زيارات متسجلة في الفترة دي.</div>';
+            }
+
+            if (pages.length) {
+                let rows = '';
+                pages.forEach(pg => {
+                    rows += '<tr>'
+                        + '<td style="padding:8px 6px; font-weight:800;">' + escapeHtml(anPageLabel(pg.page)) + '</td>'
+                        + '<td style="padding:8px 6px; text-align:center;">' + anNum(pg.pv) + '</td>'
+                        + '<td style="padding:8px 6px; text-align:center; color:var(--text-muted);">' + anNum(pg.visitors) + '</td>'
+                        + '</tr>';
+                });
+                html += '<div class="info-card">'
+                    + '<h3 style="color:var(--accent); font-size:.95rem; margin-bottom:8px;"><i class="fa-solid fa-list-ol"></i> أكتر الأقسام زيارة</h3>'
+                    + '<table style="width:100%; border-collapse:collapse; font-size:.82rem;">'
+                    + '<thead><tr style="color:var(--text-muted); font-size:.72rem;">'
+                    + '<th style="text-align:right; padding:6px;">القسم</th>'
+                    + '<th style="padding:6px;">مشاهدات</th>'
+                    + '<th style="padding:6px;">زوار</th>'
+                    + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+            }
+
+            html += '<div class="info-card" style="font-size:.8rem; line-height:1.9; color:var(--text-muted);">'
+                + '<h3 style="color:var(--accent); font-size:.95rem; margin-bottom:8px;"><i class="fa-solid fa-circle-info"></i> المؤشرات دي معناها إيه</h3>'
+                + '<div><b style="color:var(--text-main);">مشاهدة الصفحة (PV):</b> كل مرة صفحة بتتفتح. اللي يعيد تحميل الصفحة 5 مرات = 5 مشاهدات، والتنقل بين أقسام الموقع بيتحسب مشاهدة كمان.</div>'
+                + '<div><b style="color:var(--text-main);">زائر فريد:</b> جلسة زيارة واحدة، بمعرّف مجهول بيتعمل في المتصفح وبيتصفّر لما التاب يتقفل.</div>'
+                + '<div><b style="color:var(--text-main);">معدل الارتداد:</b> نسبة الجلسات اللي شافت قسم واحد بس ومشيت من غير ما تتنقل لحاجة تانية.</div>'
+                + '<div><b style="color:var(--text-main);">معدل التحويل (تسجيل):</b> الحسابات الجديدة ÷ الزوار الفريدين. <b style="color:var(--text-main);">(طلب):</b> الطلبات ÷ الزوار الفريدين.</div>'
+                + '<div style="margin-top:6px; color:var(--accent-orange);">التتبع مجهول تماماً: مفيش IP ولا اسم ولا رقم، ومفيش ربط بين الزيارة وأي حساب. والقراءة للأدمن بس.</div>'
+                + '</div>';
+
+            html += '<div style="text-align:center; font-size:.7rem; color:var(--text-muted); padding:4px 0 14px;">آخر تحديث: '
+                + escapeHtml(new Date().toLocaleString('ar-EG')) + '</div>';
+
+            box.innerHTML = html;
+        }
+
         function switchTab(viewId, btn = null) {
             document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
             document.getElementById(viewId).classList.add('active');
@@ -744,6 +892,7 @@
             if (viewId === 'reviews-view') renderAdminReviews();
             if (viewId === 'blocked-view') renderBlockedUsers();
             if (viewId === 'services-view') renderServices();
+            if (viewId === 'analytics-view') renderAnalytics();
         }
 
         function escapeHtml(str) {
