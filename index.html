@@ -1055,7 +1055,41 @@
             return '';
         }
 
-        function waVerifyButton(phone) {
+        /* ===== سجل التوثيق (verification_requests) وسجل الإجراءات (audit_log) ===== */
+        async function currentAdminEmail() {
+            try {
+                const s = (await _supabase.auth.getSession()).data.session;
+                return (s && s.user && s.user.email) ? s.user.email : '';
+            } catch (e) { return ''; }
+        }
+
+        /* بيسجل إجراء الأدمن في audit_log. بيرجع true لو اتحفظ */
+        async function logAdminAction(action, targetUser, targetPhone, details) {
+            try {
+                const adminEmail = await currentAdminEmail();
+                const { error } = await _supabase.from('audit_log').insert([{
+                    action: action,
+                    target_user: targetUser || null,
+                    target_phone: targetPhone || null,
+                    admin_email: adminEmail || null,
+                    details: details || null
+                }]);
+                return !error;
+            } catch (e) { return false; }
+        }
+
+        /* زرار «تحقق واتساب»: بيفتح المحادثة وبيسجل طلب توثيق + إجراء في السجل */
+        async function logWhatsappVerify(accId, phone) {
+            if (!accId) return;
+            const logged = await logAdminAction('whatsapp_verify_sent', accId, phone, { channel: 'whatsapp' });
+            try {
+                await _supabase.from('verification_requests').insert([{ user_id: accId, phone: phone || null, status: 'pending' }]);
+            } catch (e) {}
+            if (logged) adminToast('📝 اتسجل في سجل التوثيق');
+            else adminToast('⚠️ ماقدرتش أسجل في سجل التوثيق');
+        }
+
+        function waVerifyButton(phone, accId) {
             const raw = String(phone || '').trim();
             const intl = waIntlNumber(raw);
             if (!raw) {
@@ -1065,7 +1099,7 @@
                 return '<span class="btn-wa-verify-wrap" title="الرقم المسجل (' + escapeHtml(raw) + ') مش رقم واتساب صالح"><button type="button" class="btn-card-action btn-wa-verify" disabled><i class="fa-brands fa-whatsapp"></i> تحقق واتساب</button></span>';
             }
             const href = 'https://wa.me/' + intl + '?text=' + encodeURIComponent(WA_VERIFY_MESSAGE);
-            return '<a class="btn-card-action btn-wa-verify" href="' + href + '" target="_blank" rel="noopener" title="افتح واتساب على ' + escapeHtml(raw) + ' برسالة تحقق جاهزة"><i class="fa-brands fa-whatsapp"></i> تحقق واتساب</a>';
+            return '<a class="btn-card-action btn-wa-verify" href="' + href + '" target="_blank" rel="noopener" onclick="logWhatsappVerify(' + jsSafe(accId || '') + ', ' + jsSafe(raw) + ')" title="افتح واتساب على ' + escapeHtml(raw) + ' برسالة تحقق جاهزة"><i class="fa-brands fa-whatsapp"></i> تحقق واتساب</a>';
         }
 
         function findOrder(source, id) {
@@ -1387,7 +1421,7 @@
                     ${acc.bio ? `<div class="order-details-box" style="margin-top:10px;"><strong>نبذة:</strong> ${escapeHtml(acc.bio)}</div>` : ''}
                     <div style="display:flex; justify-content:flex-end; gap:6px; border-top:1px solid var(--border); padding-top:12px; margin-top:10px; flex-wrap:wrap;">
                         <button class="btn-card-action btn-wa-a" onclick="waOrder(${jsSafe(phone)}, 'حساب')"><i class="fa-brands fa-whatsapp"></i> واتساب</button>
-                        ${waVerifyButton(phone)}
+                        ${waVerifyButton(phone, acc.id)}
                         <button class="btn-card-action" onclick="showAccountOrders(${jsSafe(phone)})"><i class="fa-solid fa-receipt" style="color:var(--accent);"></i> طلباته</button>
                         <button class="btn-card-action" onclick="sendDirectNotificationToAccount(${jsSafe(phone)})"><i class="fa-solid fa-bell"></i> إشعار خاص</button>
                         <button class="btn-card-action" onclick="setVerified(${jsSafe(acc.id)}, ${acc.is_verified ? 'true' : 'false'})"><i class="fa-solid fa-circle-check" style="color:#3b9dff;"></i> ${acc.is_verified ? 'شيل التوثيق' : 'وثّق'}</button>
@@ -1552,6 +1586,14 @@ async function renderRecoveryRequests() {
             if (error) { adminToast('❌ تعذر تحديث التوثيق: ' + error.message); return; }
             if (data && data.ok) {
                 adminToast(isVerified ? 'اتشالت علامة التوثيق' : '✔ الحساب بقى موثق');
+                logAdminAction(isVerified ? 'account_unverified' : 'account_verified', accId, null, null);
+                if (!isVerified) {
+                    try {
+                        await _supabase.from('verification_requests')
+                            .update({ status: 'approved', decided_at: new Date().toISOString() })
+                            .eq('user_id', accId).eq('status', 'pending');
+                    } catch (e) {}
+                }
                 renderAddedAccounts();
             } else if (data && data.message === 'protected') {
                 adminToast('الحساب ده موثق دايمًا');
