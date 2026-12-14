@@ -142,6 +142,10 @@
         .btn-reject { background: rgba(255, 51, 102, 0.15); color: var(--bright-red); border-color: var(--bright-red); }
         .btn-block { background: rgba(0, 0, 0, 0.6); color: #ff4444; border: 1px solid #ff4444; }
         .btn-wa-a, .btn-wa-m { background: rgba(37, 211, 102, 0.15); color: #25d366; border: 1.5px solid rgba(37, 211, 102, 0.4); }
+        .btn-wa-verify { background: rgba(37, 211, 102, 0.15); color: #25d366; border: 1.5px solid rgba(37, 211, 102, 0.5); text-decoration: none; }
+        .btn-wa-verify:hover { background: rgba(37, 211, 102, 0.28); border-color: #25d366; }
+        .btn-wa-verify:disabled, .btn-wa-verify[disabled] { background: rgba(0, 0, 0, 0.35); color: var(--text-muted); border-color: var(--border); opacity: 0.55; cursor: not-allowed; }
+        .btn-wa-verify-wrap { display: inline-flex; }
 
         .form-group { margin-bottom: 12px; text-align: right; }
         .form-group label { display: block; margin-bottom: 5px; font-size: 0.85rem; font-weight: 700; color: var(--text-main); }
@@ -747,6 +751,12 @@
             return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
         }
 
+        /* قيمة جوه onclick: JSON.stringify بيحوّلها لسترينج جافاسكريبت آمن (بعلامات تنصيص)،
+           وescapeHtml بتمنع الخروج من الـattribute. لازم تتحط من غير علامات تنصيص حوليها. */
+        function jsSafe(v) {
+            return escapeHtml(JSON.stringify(String(v === null || v === undefined ? '' : v)));
+        }
+
         function orderTimeMs(o) {
             if (o && o.timestamp !== null && o.timestamp !== undefined && o.timestamp !== '') return Number(o.timestamp);
             if (o && o.created_at) return new Date(o.created_at).getTime() || 0;
@@ -877,6 +887,34 @@
             window.open(`https://wa.me/${intl}?text=${encodeURIComponent(msg)}`, '_blank');
         }
 
+        /* ===== تحقق واتساب: زرار بيفتح واتساب على رقم الحساب برسالة تحقق جاهزة ===== */
+        const WA_VERIFY_MESSAGE = 'أهلاً، إحنا MA Code. عايزين نتأكد إن الرقم ده بيسجل عندنا فعلاً. لو انت اللي عملت الحساب رد على الرسالة دي بكلمة (أيوه) وسيبنا نكمل. لو مش انت، متعملش حاجة وهنمسح الحساب.';
+
+        /* بيرجّع الرقم بصيغة دولية من غير + (مثال: 201012345678) أو '' لو مش صالح */
+        function waIntlNumber(phone) {
+            let digits = String(phone || '').replace(/\D/g, '');
+            if (!digits) return '';
+            if (digits.startsWith('00')) digits = digits.slice(2);
+            if (digits.charAt(0) === '0') return digits.length === 11 ? '20' + digits.slice(1) : '';
+            if (digits.length === 12 && digits.slice(0, 2) === '20') return digits;
+            if (digits.length === 10 && digits.charAt(0) === '1') return '20' + digits;
+            if (digits.length >= 10 && digits.length <= 15) return digits;
+            return '';
+        }
+
+        function waVerifyButton(phone) {
+            const raw = String(phone || '').trim();
+            const intl = waIntlNumber(raw);
+            if (!raw) {
+                return '<span class="btn-wa-verify-wrap" title="مفيش رقم واتساب مسجل للحساب ده، فمفيش تحقق يتعمل"><button type="button" class="btn-card-action btn-wa-verify" disabled><i class="fa-brands fa-whatsapp"></i> تحقق واتساب</button></span>';
+            }
+            if (!intl) {
+                return '<span class="btn-wa-verify-wrap" title="الرقم المسجل (' + escapeHtml(raw) + ') مش رقم واتساب صالح"><button type="button" class="btn-card-action btn-wa-verify" disabled><i class="fa-brands fa-whatsapp"></i> تحقق واتساب</button></span>';
+            }
+            const href = 'https://wa.me/' + intl + '?text=' + encodeURIComponent(WA_VERIFY_MESSAGE);
+            return '<a class="btn-card-action btn-wa-verify" href="' + href + '" target="_blank" rel="noopener" title="افتح واتساب على ' + escapeHtml(raw) + ' برسالة تحقق جاهزة"><i class="fa-brands fa-whatsapp"></i> تحقق واتساب</a>';
+        }
+
         function findOrder(source, id) {
             return unifiedOrders.find(r => r.source === source && String(r.id) === String(id));
         }
@@ -983,13 +1021,13 @@
 
                     <div class="card-bottom">
                         <div class="action-btns-group">
-                            <button class="btn-card-action btn-working" onclick="setOrderStatusAction('${safeSource}', '${safeId}', 'نعمل عليه')"><i class="fa-solid fa-spinner"></i> نعمل عليه</button>
-                            <button class="btn-card-action btn-accept" onclick="setOrderStatusAction('${safeSource}', '${safeId}', 'تم الإنجاز')"><i class="fa-solid fa-check"></i> إنجاز</button>
-                            <button class="btn-card-action btn-reject" onclick="setOrderStatusAction('${safeSource}', '${safeId}', 'مرفوض')"><i class="fa-solid fa-xmark"></i> رفض</button>
-                            <button class="btn-card-action btn-delete" onclick="deleteAnyOrder('${safeSource}', '${safeId}')"><i class="fa-solid fa-trash"></i></button>
+                            <button class="btn-card-action btn-working" onclick="setOrderStatusAction(${jsSafe(safeSource)}, ${jsSafe(r.id)}, 'نعمل عليه')"><i class="fa-solid fa-spinner"></i> نعمل عليه</button>
+                            <button class="btn-card-action btn-accept" onclick="setOrderStatusAction(${jsSafe(safeSource)}, ${jsSafe(r.id)}, 'تم الإنجاز')"><i class="fa-solid fa-check"></i> إنجاز</button>
+                            <button class="btn-card-action btn-reject" onclick="setOrderStatusAction(${jsSafe(safeSource)}, ${jsSafe(r.id)}, 'مرفوض')"><i class="fa-solid fa-xmark"></i> رفض</button>
+                            <button class="btn-card-action btn-delete" onclick="deleteAnyOrder(${jsSafe(safeSource)}, ${jsSafe(r.id)})"><i class="fa-solid fa-trash"></i></button>
                         </div>
                         <div class="action-btns-group">
-                            <button class="btn-card-action btn-wa-a" onclick="waOrder('${safePhone}', '${codeText}')"><i class="fa-brands fa-whatsapp"></i> واتساب</button>
+                            <button class="btn-card-action btn-wa-a" onclick="waOrder(${jsSafe(r.phone || '')}, ${jsSafe(r.code || '')})"><i class="fa-brands fa-whatsapp"></i> واتساب</button>
                         </div>
                     </div>
                 </div>`;
@@ -1195,15 +1233,16 @@
                     </div>
                     ${acc.bio ? `<div class="order-details-box" style="margin-top:10px;"><strong>نبذة:</strong> ${escapeHtml(acc.bio)}</div>` : ''}
                     <div style="display:flex; justify-content:flex-end; gap:6px; border-top:1px solid var(--border); padding-top:12px; margin-top:10px; flex-wrap:wrap;">
-                        <button class="btn-card-action btn-wa-a" onclick="waOrder('${escapeHtml(phone)}', 'حساب')"><i class="fa-brands fa-whatsapp"></i> واتساب</button>
-                        <button class="btn-card-action" onclick="showAccountOrders('${escapeHtml(phone)}')"><i class="fa-solid fa-receipt" style="color:var(--accent);"></i> طلباته</button>
-                        <button class="btn-card-action" onclick="sendDirectNotificationToAccount('${escapeHtml(phone)}')"><i class="fa-solid fa-bell"></i> إشعار خاص</button>
-                        <button class="btn-card-action" onclick="setVerified('${escapeHtml(acc.id)}', ${acc.is_verified ? 'true' : 'false'})"><i class="fa-solid fa-circle-check" style="color:#3b9dff;"></i> ${acc.is_verified ? 'شيل التوثيق' : 'وثّق'}</button>
-                        <button class="btn-card-action" onclick="resetAccountPassword('${escapeHtml(acc.id)}', '${escapeHtml(acc.name || '')}', '${escapeHtml(phone)}')"><i class="fa-solid fa-key" style="color:var(--accent);"></i> إعادة تعيين كلمة المرور</button>
+                        <button class="btn-card-action btn-wa-a" onclick="waOrder(${jsSafe(phone)}, 'حساب')"><i class="fa-brands fa-whatsapp"></i> واتساب</button>
+                        ${waVerifyButton(phone)}
+                        <button class="btn-card-action" onclick="showAccountOrders(${jsSafe(phone)})"><i class="fa-solid fa-receipt" style="color:var(--accent);"></i> طلباته</button>
+                        <button class="btn-card-action" onclick="sendDirectNotificationToAccount(${jsSafe(phone)})"><i class="fa-solid fa-bell"></i> إشعار خاص</button>
+                        <button class="btn-card-action" onclick="setVerified(${jsSafe(acc.id)}, ${acc.is_verified ? 'true' : 'false'})"><i class="fa-solid fa-circle-check" style="color:#3b9dff;"></i> ${acc.is_verified ? 'شيل التوثيق' : 'وثّق'}</button>
+                        <button class="btn-card-action" onclick="resetAccountPassword(${jsSafe(acc.id)}, ${jsSafe(acc.name || '')}, ${jsSafe(phone)})"><i class="fa-solid fa-key" style="color:var(--accent);"></i> إعادة تعيين كلمة المرور</button>
                         ${blockedRow
-                            ? `<button class="btn-card-action" onclick="unblockAccount('${escapeHtml(phone)}')"><i class="fa-solid fa-unlock" style="color:var(--accent-green);"></i> إلغاء الحظر</button>`
-                            : `<button class="btn-card-action btn-reject" onclick="blockAccount('${escapeHtml(phone)}')"><i class="fa-solid fa-ban"></i> حظر</button>`}
-                        <button class="btn-card-action btn-delete" onclick="deleteAccount('${escapeHtml(phone)}', '${escapeHtml(acc.name || '')}', '${escapeHtml(acc.id)}')"><i class="fa-solid fa-trash"></i> حذف</button>
+                            ? `<button class="btn-card-action" onclick="unblockAccount(${jsSafe(phone)})"><i class="fa-solid fa-unlock" style="color:var(--accent-green);"></i> إلغاء الحظر</button>`
+                            : `<button class="btn-card-action btn-reject" onclick="blockAccount(${jsSafe(phone)})"><i class="fa-solid fa-ban"></i> حظر</button>`}
+                        <button class="btn-card-action btn-delete" onclick="deleteAccount(${jsSafe(phone)}, ${jsSafe(acc.name || '')}, ${jsSafe(acc.id)})"><i class="fa-solid fa-trash"></i> حذف</button>
                     </div>
                 </div>`;
             }).join('');
@@ -1254,8 +1293,8 @@ async function renderRecoveryRequests() {
                 const cls = r.status === 'pending' ? 'status-working' : (r.status === 'approved' ? 'status-accepted' : 'status-rejected');
                 const waBtn = waChatLink(r.phone);
                 const actions = r.status === 'pending'
-                    ? '<button class="btn-card-action btn-wa-a" onclick="decideRecovery(\'' + escapeHtml(r.id) + '\', true)"><i class="fa-solid fa-check"></i> اعتماد وتغيير كلمة السر</button>' +
-                      '<button class="btn-card-action btn-reject" onclick="decideRecovery(\'' + escapeHtml(r.id) + '\', false)"><i class="fa-solid fa-xmark"></i> رفض</button>'
+                    ? '<button class="btn-card-action btn-wa-a" onclick="decideRecovery(' + jsSafe(r.id) + ', true)"><i class="fa-solid fa-check"></i> اعتماد وتغيير كلمة السر</button>' +
+                      '<button class="btn-card-action btn-reject" onclick="decideRecovery(' + jsSafe(r.id) + ', false)"><i class="fa-solid fa-xmark"></i> رفض</button>'
                     : '';
                 return '<div class="account-card">' +
                     '<div class="client-info">' +
@@ -1303,9 +1342,9 @@ async function renderRecoveryRequests() {
                         <span class="status-badge ${m.verified ? 'status-working' : ''}">${m.verified ? 'موثق' : 'مش موثق'}</span>
                     </div>
                     <div style="display:flex; justify-content:flex-end; gap:6px; border-top:1px solid var(--border); padding-top:12px; margin-top:10px; flex-wrap:wrap;">
-                        <button class="btn-card-action" onclick="setTeamVerified('${escapeHtml(m.id)}', ${m.verified ? 'true' : 'false'})"><i class="fa-solid fa-circle-check" style="color:#0ea5e9;"></i> ${m.verified ? 'شيل التوثيق' : 'وثّق'}</button>
-                        <button class="btn-card-action" onclick="toggleTeamPublished('${escapeHtml(m.id)}', ${m.published ? 'true' : 'false'})"><i class="fa-solid fa-eye" style="color:var(--accent);"></i> ${m.published ? 'اخفيه من الموقع' : 'اظهره على الموقع'}</button>
-                        <button class="btn-card-action btn-delete" onclick="deleteTeamMember('${escapeHtml(m.id)}', '${escapeHtml(m.name || '')}')"><i class="fa-solid fa-trash"></i> حذف</button>
+                        <button class="btn-card-action" onclick="setTeamVerified(${jsSafe(m.id)}, ${m.verified ? 'true' : 'false'})"><i class="fa-solid fa-circle-check" style="color:#0ea5e9;"></i> ${m.verified ? 'شيل التوثيق' : 'وثّق'}</button>
+                        <button class="btn-card-action" onclick="toggleTeamPublished(${jsSafe(m.id)}, ${m.published ? 'true' : 'false'})"><i class="fa-solid fa-eye" style="color:var(--accent);"></i> ${m.published ? 'اخفيه من الموقع' : 'اظهره على الموقع'}</button>
+                        <button class="btn-card-action btn-delete" onclick="deleteTeamMember(${jsSafe(m.id)}, ${jsSafe(m.name || '')})"><i class="fa-solid fa-trash"></i> حذف</button>
                     </div>
                 </div>`).join('');
         }
@@ -1475,7 +1514,7 @@ async function renderRecoveryRequests() {
                                 <h4 style="color:var(--accent); font-size:1.05rem;">${escapeHtml(item.title)}</h4>
                                 <p style="font-size:0.88rem; color:var(--text-muted);">${escapeHtml(item.description || '')}</p>
                             </div>
-                            <button class="btn-card-action btn-delete" onclick="deletePortfolioProject('${escapeHtml(item.id)}')"><i class="fa-solid fa-trash"></i> حذف</button>
+                            <button class="btn-card-action btn-delete" onclick="deletePortfolioProject(${jsSafe(item.id)})"><i class="fa-solid fa-trash"></i> حذف</button>
                         </div>
                     </div>`).join('');
         }
@@ -1682,7 +1721,7 @@ async function renderRecoveryRequests() {
                             <p style="font-size:0.88rem; margin-top:4px;">${escapeHtml(r.comment || '')}</p>
                             <div style="font-size:0.74rem; color:var(--text-muted); margin-top:6px;">${escapeHtml(r.client_phone || '')}${r.created_at ? ' • ' + new Date(r.created_at).toLocaleString('ar-EG') : ''}</div>
                         </div>
-                        <button class="btn-card-action btn-delete" onclick="deleteReview('${escapeHtml(r.id)}')"><i class="fa-solid fa-trash"></i></button>
+                        <button class="btn-card-action btn-delete" onclick="deleteReview(${jsSafe(r.id)})"><i class="fa-solid fa-trash"></i></button>
                     </div>`).join('');
         }
 
@@ -1701,7 +1740,7 @@ async function renderRecoveryRequests() {
                 : data.map(u => `
                     <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border);">
                         <span style="font-weight:700; font-family:monospace;">${escapeHtml(u.phone)}</span>
-                        <button class="btn-card-action btn-accept" onclick="unblockUser('${escapeHtml(u.phone)}')"><i class="fa-solid fa-unlock"></i> فك الحظر</button>
+                        <button class="btn-card-action btn-accept" onclick="unblockUser(${jsSafe(u.phone)})"><i class="fa-solid fa-unlock"></i> فك الحظر</button>
                     </div>`).join('');
         }
 
@@ -1745,7 +1784,7 @@ async function renderRecoveryRequests() {
                         <div><strong>${escapeHtml(s.name)}</strong></div>
                         <div style="display:flex; align-items:center; gap:15px;">
                             <span style="color:var(--accent); font-weight:900;">${escapeHtml(s.price)}</span>
-                            <button class="btn-card-action btn-delete" onclick="deleteService('${escapeHtml(s.id)}')"><i class="fa-solid fa-trash"></i></button>
+                            <button class="btn-card-action btn-delete" onclick="deleteService(${jsSafe(s.id)})"><i class="fa-solid fa-trash"></i></button>
                         </div>
                     </div>`).join('');
         }
