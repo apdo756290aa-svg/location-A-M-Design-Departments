@@ -819,6 +819,10 @@
                 + '<div style="font-size:.8rem; color:var(--text-muted);">' + anNum(orders) + ' طلب من ' + anNum(visitors) + ' زائر فريد</div>'
                 + '</div></div>';
 
+            if (cvrOrder > 100) {
+                html += '<div class="info-card" style="font-size:.78rem; color:var(--accent-orange); line-height:1.9;"><i class="fa-solid fa-triangle-exclamation"></i> النسبة دي لسه مش حقيقية: عدّاد الزيارات بدأ يشتغل دلوقتي، فعدد الزوار المسجلين أقل بكتير من الطلبات اللي جت قبل ما التتبع يبدأ. هتبقى مظبوطة بعد ما التتبع يكمل الفترة كاملة.</div>';
+            }
+
             if (series.length) {
                 const shown = series.slice(-14);
                 const maxPv = Math.max.apply(null, shown.map(s2 => Number(s2.pv) || 0).concat([1]));
