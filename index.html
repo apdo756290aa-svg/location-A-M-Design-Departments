@@ -1180,6 +1180,13 @@
             const rows = [];
             const seen = new Set();
 
+            /* السيلفي والمرفقات محفوظة في جدول orders: بنفهرسها بالكود عشان تظهر على الكارت */
+            const legacyByCode = new Map();
+            allOrdersCache.forEach(o => {
+                const c = normCode(legacyOrderCode(o));
+                if (c) legacyByCode.set(c, o);
+            });
+
             /* طلبات الحسابات الأول، لأنها الأدق والأحدث */
             liveOrdersCache.forEach(o => {
                 const code = normCode(o.code);
@@ -1198,9 +1205,10 @@
                     ts: o.created_at ? (new Date(o.created_at).getTime() || 0) : 0,
                     dateText: o.created_at ? new Date(o.created_at).toLocaleString('ar-EG') : '',
                     desc: '',
-                    avatar: '',
-                    audioUrl: '',
-                    imgUrl: '',
+                    avatar: (legacyByCode.get(code) || {}).avatar || '',
+                    selfie_path: (legacyByCode.get(code) || {}).selfie_path || '',
+                    audioUrl: (legacyByCode.get(code) || {}).audioUrl || '',
+                    imgUrl: (legacyByCode.get(code) || {}).imgUrl || '',
                     assigned: '',
                     payment: ''
                 });
@@ -1422,7 +1430,7 @@
                     </div>
 
                     <div class="client-header-flex">
-                        ${(r.selfie_path || r.avatar) ? `<img ${r.selfie_path ? `data-selfie="${escapeHtml(r.selfie_path)}"` : ''} src="${r.selfie_path ? 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' : escapeHtml(r.avatar)}" class="client-avatar" alt="سيلفي" onclick="window.open(this.src)">` : ''}
+                        ${(r.selfie_path || (r.avatar && !/via\.placeholder\.com/i.test(r.avatar))) ? `<img ${r.selfie_path ? `data-selfie="${escapeHtml(r.selfie_path)}"` : ''} src="${r.selfie_path ? 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' : escapeHtml(r.avatar)}" class="client-avatar" alt="سيلفي" onclick="window.open(this.src)">` : ''}
                         <div class="kv-grid">
                             <div class="kv"><span>العميل</span><b>${escapeHtml(r.name || '—')}</b></div>
                             <div class="kv"><span>الهاتف</span><b dir="ltr">${safePhone || '—'}</b></div>
