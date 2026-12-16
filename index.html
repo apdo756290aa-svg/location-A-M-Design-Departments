@@ -261,6 +261,7 @@
             <button class="pill-btn" onclick="switchTab('notifications-view', this)"><i class="fa-solid fa-bell"></i> الإشعارات</button>
             <button class="pill-btn" onclick="switchTab('reviews-view', this)"><i class="fa-solid fa-star"></i> التقييمات</button>
             <button class="pill-btn" onclick="switchTab('blocked-view', this)"><i class="fa-solid fa-ban"></i> البلوك</button>
+            <button class="pill-btn" onclick="switchTab('deleted-view', this)"><i class="fa-solid fa-rotate-left"></i> الحسابات المحذوفة <span id="deleted-count" style="font-size:0.72rem; color:var(--text-muted); font-weight:700;"></span></button>
             <button class="pill-btn" onclick="switchTab('age-verify-view', this)"><i class="fa-solid fa-id-card"></i> التأكد من العمر</button>
             <button class="pill-btn" onclick="switchTab('services-view', this)"><i class="fa-solid fa-list-check"></i> الخدمات</button>
             <button class="pill-btn" onclick="switchTab('analytics-view', this)"><i class="fa-solid fa-chart-line"></i> التحليلات</button>
@@ -419,6 +420,18 @@
             <div class="info-card" id="blocked-list-box"><p style="color:var(--text-muted); font-size:0.9rem;">لا توجد أرقام محظورة حالياً.</p></div>
         </div>
 
+        <!-- VIEW: DELETED ACCOUNTS -->
+        <div id="deleted-view" class="tab-view">
+            <div class="section-bar">
+                <div class="section-title"><i class="fa-solid fa-rotate-left"></i> الحسابات المحذوفة <span id="deleted-total" style="font-size:0.78rem; color:var(--text-muted); font-weight:700;"></span></div>
+                <button class="btn-action-main" onclick="renderDeletedAccounts()"><i class="fa-solid fa-arrows-rotate"></i> تحديث</button>
+            </div>
+            <div class="info-card" style="font-size:0.84rem; color:var(--text-muted); line-height:1.9;">
+                كل حساب متحذوف بيظهر هنا بالاسم والرقم وتاريخ الحذف. زرار «رجّع الحساب» بيشيل الحظر عن الرقم، وصاحبه يقدر يدخل تاني لو حساب الدخول بتاعه لسه موجود. لو الحساب نفسه اتحذف من نظام الدخول، الرسالة هتقول لك إن صاحبه لازم يعمل حساب جديد.
+            </div>
+            <div id="deleted-list-box"><p style="color:var(--text-muted); font-size:0.9rem;">جارٍ التحميل...</p></div>
+        </div>
+
         <!-- VIEW 6: AGE VERIFICATION SYSTEM -->
         <div id="age-verify-view" class="tab-view">
             <div class="section-bar"><div class="section-title"><i class="fa-solid fa-shield-check"></i> منظومة التأكد من العمر والأمان</div></div>
@@ -500,6 +513,7 @@
             <li class="drawer-nav-item" onclick="switchTab('notifications-view'); closeDrawer();"><i class="fa-solid fa-bell"></i> الإشعارات</li>
             <li class="drawer-nav-item" onclick="switchTab('reviews-view'); closeDrawer();"><i class="fa-solid fa-star"></i> التقييمات</li>
             <li class="drawer-nav-item" onclick="switchTab('blocked-view'); closeDrawer();"><i class="fa-solid fa-ban"></i> البلوك</li>
+            <li class="drawer-nav-item" onclick="switchTab('deleted-view'); closeDrawer();"><i class="fa-solid fa-rotate-left"></i> الحسابات المحذوفة</li>
             <li class="drawer-nav-item" onclick="switchTab('age-verify-view'); closeDrawer();"><i class="fa-solid fa-id-card"></i> التأكد من العمر</li>
             <li class="drawer-nav-item" onclick="switchTab('services-view'); closeDrawer();"><i class="fa-solid fa-list-check"></i> الخدمات</li>
             <li class="drawer-nav-item" onclick="switchTab('analytics-view'); closeDrawer();"><i class="fa-solid fa-chart-line"></i> التحليلات</li>
@@ -895,6 +909,7 @@
             if (viewId === 'notifications-view') { renderNotificationsHistory(); loadAccountsForNotifications(); }
             if (viewId === 'reviews-view') renderAdminReviews();
             if (viewId === 'blocked-view') renderBlockedUsers();
+            if (viewId === 'deleted-view') renderDeletedAccounts();
             if (viewId === 'services-view') renderServices();
             if (viewId === 'analytics-view') renderAnalytics();
         }
@@ -1937,6 +1952,75 @@ async function renderRecoveryRequests() {
                         <span style="font-weight:700; font-family:monospace;">${escapeHtml(u.phone)}</span>
                         <button class="btn-card-action btn-accept" onclick="unblockUser(${jsSafe(u.phone)})"><i class="fa-solid fa-unlock"></i> فك الحظر</button>
                     </div>`).join('');
+        }
+
+        /* ===== الحسابات المحذوفة: عرض + رجوع الحساب ===== */
+        let deletedCache = [];
+        function fmtDeletedDate(v) {
+            if (!v) return '';
+            const d = new Date(v);
+            if (isNaN(d)) return '';
+            try { return d.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return d.toLocaleString(); }
+        }
+        async function renderDeletedAccounts() {
+            const box = document.getElementById('deleted-list-box');
+            if (!box) return;
+            box.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">جارٍ تحميل الحسابات المحذوفة...</p>';
+            let rows = [];
+            try {
+                const { data, error } = await _supabase.rpc('admin_list_deleted_accounts');
+                if (error) throw error;
+                rows = data || [];
+            } catch (e) {
+                box.innerHTML = '<p style="color:#ff7a7a; font-size:0.9rem;">تعذر تحميل القائمة: ' + escapeHtml(String((e && e.message) || e)) + '</p>';
+                return;
+            }
+            deletedCache = rows;
+            const total = document.getElementById('deleted-total');
+            if (total) total.textContent = rows.length ? '(' + rows.length + ')' : '';
+            const cnt = document.getElementById('deleted-count');
+            if (cnt) cnt.textContent = rows.length ? '(' + rows.length + ')' : '';
+            if (!rows.length) {
+                box.innerHTML = '<div class="info-card"><p style="color:var(--text-muted); font-size:0.9rem;">مفيش حسابات محذوفة دلوقتي.</p></div>';
+                return;
+            }
+            box.innerHTML = rows.map(r => {
+                const phone = String(r.phone || '');
+                const hasLogin = r.login_exists === true;
+                const note = hasLogin
+                    ? '<span style="color:#4ade80;">✅ حساب الدخول لسه موجود — الرجوع بيرجّعه يدخل ببياناته القديمة.</span>'
+                    : '<span style="color:#fbbf24;">⚠️ حساب الدخول نفسه اتحذف — بعد ما تشيل الحظر، صاحبه لازم يعمل حساب جديد من الموقع.</span>';
+                return `<div class="info-card" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:10px;">
+                    <div style="min-width:200px;">
+                        <div style="font-weight:900; font-size:0.95rem;">${escapeHtml(String(r.name || 'بدون اسم'))}</div>
+                        <div style="font-family:monospace; direction:ltr; color:var(--accent); font-size:0.88rem; margin-top:2px;">${escapeHtml(phone)}</div>
+                        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">اتحذف: ${escapeHtml(fmtDeletedDate(r.deleted_at))}${r.deleted_by ? ' — بواسطة ' + escapeHtml(String(r.deleted_by)) : ''}</div>
+                        <div style="font-size:0.78rem; margin-top:6px; line-height:1.7;">${note}</div>
+                    </div>
+                    <button class="btn-card-action btn-accept" onclick="restoreDeletedAccount(${jsSafe(phone)}, this)"><i class="fa-solid fa-rotate-left"></i> رجّع الحساب</button>
+                </div>`;
+            }).join('');
+        }
+        async function restoreDeletedAccount(phone, btn) {
+            const p = String(phone || '');
+            if (!p) return;
+            const row = deletedCache.find(r => String(r.phone) === p) || {};
+            const nm = row.name ? (' (' + row.name + ')') : '';
+            if (!confirm('تشيل الحظر عن الرقم ' + p + nm + ' وترجّعله الدخول؟')) return;
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> بنرجّعه...'; }
+            try {
+                const { data, error } = await _supabase.rpc('admin_restore_account', { p_phone: p });
+                if (error) throw error;
+                const res = Array.isArray(data) ? data[0] : data;
+                const loginOk = !!(res && res.login_exists === true);
+                adminToast(loginOk
+                    ? '✅ رجع الحساب — صاحبه يقدر يدخل ببياناته القديمة'
+                    : '✅ الحظر اتشال، بس حساب الدخول مش موجود — صاحبه لازم يعمل حساب جديد من الموقع');
+                await renderDeletedAccounts();
+            } catch (e) {
+                adminToast('❌ تعذر الرجوع: ' + ((e && e.message) || e));
+                if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-rotate-left"></i> رجّع الحساب'; }
+            }
         }
 
         async function manualBlockPhone() {
