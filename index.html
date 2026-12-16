@@ -2,232 +2,363 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>إدارة MA Code | لوحة التحكم</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <style>
         :root {
-            --bg-base: #030305;
-            --surface: #0a0a0f;
-            --surface-hover: #13131c;
+            --bg-base: #07070a;
+            --bg-elev: #0c0c12;
+            --surface: #111119;
+            --surface-hover: #171722;
+            --surface-2: #1a1a25;
+            --text-main: #f4f5f7;
+            --text-muted: #98a1b0;
+            --text-dim: #6b7484;
+            --accent: #d8b45a;
+            --accent-2: #f0d79a;
+            --accent-glow: rgba(216, 180, 90, .22);
             --primary: #990033;
-            --primary-glow: rgba(153, 0, 51, 0.45);
-            --accent: #d4af37;
-            --accent-glow: rgba(212, 175, 55, 0.35);
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --border: rgba(212, 175, 55, 0.2);
-            --glass: rgba(14, 14, 20, 0.88);
-            --accent-orange: #f97316;
-            --accent-green: #10b981;
-            --bright-red: #ff3366;
+            --primary-glow: rgba(153, 0, 51, .28);
+            --accent-green: #22c55e;
+            --ok-soft: rgba(34, 197, 94, .14);
+            --accent-orange: #f59e0b;
+            --warn-soft: rgba(245, 158, 11, .14);
+            --bright-red: #f43f5e;
+            --bad-soft: rgba(244, 63, 94, .14);
+            --info: #38bdf8;
+            --border: rgba(255, 255, 255, .08);
+            --border-strong: rgba(216, 180, 90, .32);
+            --glass: rgba(10, 10, 15, .88);
+            --radius: 16px;
+            --nav-h: 68px;
+            --shadow-sm: 0 2px 10px rgba(0, 0, 0, .25);
+            --shadow: 0 12px 32px rgba(0, 0, 0, .38);
         }
         body.light-mode {
-            --bg-base: #f0f2f5;
+            --bg-base: #eef1f5;
+            --bg-elev: #ffffff;
             --surface: #ffffff;
-            --surface-hover: #f1f5f9;
-            --primary-glow: rgba(153, 0, 51, 0.2);
-            --accent: #b8860b;
-            --accent-glow: rgba(184, 134, 11, 0.2);
-            --text-main: #0f172a;
-            --text-muted: #64748b;
-            --border: rgba(153, 0, 51, 0.15);
-            --glass: rgba(255, 255, 255, 0.9);
+            --surface-hover: #f2f4f8;
+            --surface-2: #f6f7fb;
+            --text-main: #101827;
+            --text-muted: #5b6472;
+            --text-dim: #8892a2;
+            --accent: #a97d1f;
+            --accent-2: #c99a33;
+            --accent-glow: rgba(169, 125, 31, .18);
+            --border: rgba(16, 24, 39, .1);
+            --border-strong: rgba(169, 125, 31, .34);
+            --glass: rgba(255, 255, 255, .92);
+            --shadow: 0 10px 26px rgba(16, 24, 39, .1);
         }
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', sans-serif; transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease; }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+        html { -webkit-text-size-adjust: 100%; }
         body {
-            background: radial-gradient(circle at 15% 15%, rgba(153, 0, 51, 0.15) 0%, transparent 40%),
-                        radial-gradient(circle at 85% 85%, rgba(212, 175, 55, 0.12) 0%, transparent 45%),
-                        linear-gradient(135deg, #030305 0%, #08050c 50%, #030305 100%);
+            background:
+                radial-gradient(900px 520px at 100% -8%, rgba(153, 0, 51, .24), transparent 62%),
+                radial-gradient(680px 420px at 0% -4%, rgba(216, 180, 90, .12), transparent 58%),
+                var(--bg-base);
+            background-attachment: fixed;
             color: var(--text-main);
             min-height: 100vh;
-            padding-bottom: 60px;
+            padding-bottom: calc(var(--nav-h) + 30px);
             overflow-x: hidden;
+            font-size: 15px;
+            line-height: 1.65;
         }
-        body.light-mode { background: linear-gradient(135deg, #f0f2f5 0%, #e2e8f0 50%, #f0f2f5 100%); }
-        #binary-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; opacity: 0.12; pointer-events: none; }
+        body.light-mode { background: linear-gradient(180deg, #f7f9fc 0%, #eef1f5 100%); background-attachment: fixed; }
 
-        .auth-overlay { position: fixed; inset: 0; background: rgba(3, 3, 5, 0.96); backdrop-filter: blur(20px); z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 20px; }
-        .auth-card { background: var(--surface); border: 2px solid var(--accent); box-shadow: 0 0 40px var(--accent-glow); border-radius: 20px; padding: 30px; max-width: 400px; width: 100%; text-align: center; }
-        .auth-card h2 { color: var(--accent); font-weight: 800; margin-bottom: 10px; font-size: 1.4rem; }
-        .auth-card p { color: var(--text-muted); font-size: 0.88rem; margin-bottom: 20px; }
-        .auth-input { width: 100%; padding: 12px; background: var(--bg-base); border: 1.5px solid var(--border); border-radius: 12px; color: var(--text-main); text-align: right; font-size: 1rem; outline: none; margin-bottom: 15px; }
-        .auth-input:focus { border-color: var(--accent); box-shadow: 0 0 15px var(--accent-glow); }
+        /* ============ App bar ============ */
+        .app-bar { position: sticky; top: 0; z-index: 50; background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-bottom: 1px solid var(--border); }
+        .app-bar-inner { max-width: 980px; margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 9px 14px; }
+        .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .brand-mark { width: 40px; height: 40px; flex: none; border-radius: 13px; display: grid; place-items: center; font-size: 1rem; color: #16110a; background: linear-gradient(135deg, var(--accent-2), var(--accent)); box-shadow: 0 6px 18px var(--accent-glow); }
+        .brand-txt { min-width: 0; }
+        .brand-title { font-weight: 900; font-size: 1rem; letter-spacing: -.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .brand-sub { font-size: .68rem; color: var(--text-muted); display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-green); box-shadow: 0 0 8px var(--accent-green); flex: none; }
+        .app-bar-actions { margin-inline-start: auto; display: flex; align-items: center; gap: 6px; }
+        .icon-btn { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text-main); display: grid; place-items: center; font-size: .95rem; cursor: pointer; position: relative; }
+        .icon-btn:active { transform: scale(.95); }
+        .badge-dot { position: absolute; top: -5px; inset-inline-start: -5px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--bright-red); color: #fff; font-size: .68rem; font-weight: 800; display: none; align-items: center; justify-content: center; padding: 0 4px; }
 
-        .container { max-width: 960px; margin: 0 auto; padding: 15px; position: relative; z-index: 1; }
-        .top-navbar { background: var(--glass); backdrop-filter: blur(16px); border: 1px solid var(--border); border-radius: 18px; padding: 12px 18px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); flex-wrap: wrap; gap: 10px; }
-        .nav-brand { display: flex; align-items: center; gap: 12px; }
-        .brand-icon { background: linear-gradient(135deg, var(--primary), var(--accent)); border: 1.5px solid var(--accent); color: #fff; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; box-shadow: 0 0 15px var(--accent-glow); }
-        .brand-title { font-weight: 900; font-size: 1.05rem; color: var(--text-main); }
-        .brand-sub { font-size: 0.75rem; color: var(--accent); }
-        .btn-logout { background: rgba(153, 0, 51, 0.2); border: 1.5px solid var(--primary); color: var(--bright-red); padding: 8px 14px; border-radius: 12px; cursor: pointer; font-weight: 700; font-size: 0.82rem; display: flex; align-items: center; gap: 6px; }
-        .btn-logout:hover { background: var(--primary); color: #fff; }
-        .btn-nav-icon { background: var(--surface); border: 1.5px solid var(--border); color: var(--text-main); width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .container { max-width: 980px; margin: 0 auto; padding: 14px 14px 8px; position: relative; z-index: 1; }
 
-        /* Compact Stats Counters Grid (Side-by-Side & Clean) */
-        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
-        @media (max-width: 768px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
-        .analytics-range.active { background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff; border-color: var(--accent); }
-        .stat-box { background: linear-gradient(145deg, var(--surface), rgba(212,175,55,0.05)); border: 1.5px solid var(--border); border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; }
-        .stat-box .num { font-size: 1.3rem; font-weight: 900; color: var(--accent); line-height: 1.2; }
-        .stat-box .lbl { font-size: 0.74rem; color: var(--text-muted); font-weight: 700; }
+        /* ============ Cards ============ */
+        .card, .info-card, .account-card, .order-card, .portfolio-card {
+            background: linear-gradient(180deg, var(--surface), var(--bg-elev));
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+        }
+        .info-card { padding: 14px; margin-bottom: 12px; }
+        .account-card { padding: 14px; margin-bottom: 12px; }
+        .order-card { padding: 14px; margin-bottom: 12px; }
+        .portfolio-card { padding: 12px; margin-bottom: 12px; }
+        .order-card.first-in-queue { border-color: var(--border-strong); box-shadow: 0 0 0 1px var(--accent-glow), var(--shadow-sm); }
+        .card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+        .card-head i { color: var(--accent); font-size: .95rem; }
+        .card-head h3, .info-card h3 { color: var(--text-main); font-size: .96rem; font-weight: 900; }
+        .info-card h3 i, .card-head h3 i { color: var(--accent); }
 
-        /* Status Control Panel (Clean Collapsible Accordion) */
-        .status-control-banner { background: linear-gradient(145deg, var(--surface), rgba(212,175,55,0.03)); border: 1.5px solid var(--border); border-radius: 16px; padding: 12px 16px; margin-bottom: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
-        .status-header-toggle { display: flex; justify-content: space-between; align-items: center; cursor: pointer; user-select: none; }
-        .status-collapsible-content { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); animation: fadeIn 0.3s ease; }
-        .status-collapsible-content.active { display: block; }
-        .status-buttons-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-        .btn-status-toggle { flex: 1; min-width: 120px; padding: 10px; border-radius: 10px; font-weight: 800; font-size: 0.82rem; cursor: pointer; border: 1.5px solid var(--border); background: var(--bg-base); color: var(--text-muted); display: flex; align-items: center; justify-content: center; gap: 6px; }
-        .btn-status-toggle.active-open { background: rgba(16, 185, 129, 0.2); color: var(--accent-green); border-color: var(--accent-green); }
-        .btn-status-toggle.active-delayed { background: rgba(212, 175, 55, 0.2); color: var(--accent); border-color: var(--accent); }
-        .btn-status-toggle.active-closed { background: rgba(255, 51, 102, 0.2); color: var(--bright-red); border-color: var(--bright-red); }
+        /* ============ Stats ============ */
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+        @media (max-width: 620px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+        .stat-box { background: linear-gradient(180deg, var(--surface), var(--bg-elev)); border: 1px solid var(--border); border-radius: 15px; padding: 11px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .stat-box .num { font-size: 1.28rem; font-weight: 900; line-height: 1.25; color: var(--accent); }
+        .stat-box .lbl { font-size: .72rem; color: var(--text-muted); font-weight: 700; }
+        .stat-box > i { font-size: 1.15rem; opacity: .9; }
 
-        .pills-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 16px; }
-        .pills-bar::-webkit-scrollbar { height: 4px; }
-        .pills-bar::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 2px; }
-        .pill-btn { background: var(--surface); border: 1.5px solid var(--border); color: var(--text-muted); padding: 8px 14px; border-radius: 50px; font-size: 0.82rem; font-weight: 700; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
-        .pill-btn.active, .pill-btn:hover { background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff; border-color: var(--accent); box-shadow: 0 0 15px var(--accent-glow); }
+        /* ============ System status ============ */
+        .status-control-banner { background: linear-gradient(180deg, var(--surface), var(--bg-elev)); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 14px; }
+        .status-header-toggle { display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+        .status-header-toggle strong { font-size: .86rem; font-weight: 800; color: var(--text-main); }
+        .status-collapsible-content { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+        .status-collapsible-content.active { display: block; animation: fadeIn .22s ease; }
+        .status-buttons-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-status-toggle { flex: 1; min-width: 108px; height: 42px; border-radius: 12px; font-weight: 800; font-size: .8rem; cursor: pointer; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-muted); display: flex; align-items: center; justify-content: center; gap: 6px; }
+        .btn-status-toggle.active-open { background: var(--ok-soft); color: var(--accent-green); border-color: rgba(34, 197, 94, .45); }
+        .btn-status-toggle.active-delayed { background: var(--warn-soft); color: var(--accent-orange); border-color: rgba(245, 158, 11, .45); }
+        .btn-status-toggle.active-closed { background: var(--bad-soft); color: var(--bright-red); border-color: rgba(244, 63, 94, .45); }
 
-        .tab-view { display: none; }
-        .tab-view.active { display: block; animation: fadeIn 0.3s ease; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        /* ============ Section header ============ */
+        .section-bar { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 12px; flex-wrap: wrap; gap: 10px; }
+        .section-title { font-size: 1rem; font-weight: 900; display: flex; align-items: center; gap: 8px; color: var(--text-main); }
+        .section-title i { color: var(--accent); font-size: .95rem; }
+        .section-title span { font-size: .74rem; color: var(--text-muted); font-weight: 700; }
 
-        .section-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
-        .section-title { font-size: 1.05rem; font-weight: 900; display: flex; align-items: center; gap: 8px; color: var(--accent); }
-        .btn-action-main { background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff; border: 1.5px solid var(--accent); padding: 8px 14px; border-radius: 12px; font-weight: 800; font-size: 0.82rem; cursor: pointer; box-shadow: 0 4px 15px var(--accent-glow); display: inline-flex; align-items: center; gap: 6px; }
-        .btn-action-main:active { transform: scale(0.96); }
-
-        .filter-bar { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 10px; margin-bottom: 14px; }
-        @media (max-width: 680px) { .filter-bar { grid-template-columns: 1fr; } }
-        .filter-input { width: 100%; padding: 10px 14px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; color: var(--text-main); font-size: 0.88rem; outline: none; }
-        .filter-input:focus { border-color: var(--accent); }
-
-        .order-card, .account-card, .portfolio-card, .info-card { background: linear-gradient(145deg, var(--surface), rgba(153, 0, 51, 0.04)); border: 1.5px solid var(--border); border-radius: 18px; padding: 16px; margin-bottom: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
-        .order-card.first-in-queue { border-color: var(--accent); box-shadow: 0 0 25px var(--accent-glow); background: linear-gradient(145deg, var(--surface), rgba(212, 175, 55, 0.08)); }
-        .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
-        .queue-badge { background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), rgba(153, 0, 51, 0.2)); border: 1px solid var(--accent); color: var(--accent); font-weight: 900; padding: 4px 12px; border-radius: 50px; font-size: 0.8rem; }
-        .queue-badge.priority-1 { background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff; }
-        .status-badge { padding: 4px 10px; border-radius: 8px; font-size: 0.76rem; font-weight: 800; }
-        .status-pending { background: rgba(249, 115, 22, 0.2); color: var(--accent-orange); border: 1px solid rgba(249, 115, 22, 0.4); }
-        .status-working { background: rgba(212, 175, 55, 0.2); color: var(--accent); border: 1.5px solid var(--accent); }
-        .status-accepted { background: rgba(16, 185, 129, 0.2); color: var(--accent-green); border: 1px solid rgba(16, 185, 129, 0.4); }
-        .status-rejected { background: rgba(255, 51, 102, 0.2); color: var(--bright-red); border: 1px solid rgba(255, 51, 102, 0.4); }
-        .status-blocked { background: rgba(0, 0, 0, 0.7); color: #ff3333; border: 1px solid #ff3333; }
-
-        .client-header-flex { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-        .client-avatar { width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--accent); object-fit: cover; background: var(--bg-base); cursor: pointer; }
-        .client-info { color: var(--text-muted); font-size: 0.88rem; line-height: 1.6; }
-        .client-info strong { color: var(--text-main); }
-        .order-details-box { background: var(--bg-base); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 12px; font-size: 0.85rem; }
-        .attachments-box { background: rgba(0,0,0,0.3); border: 1.5px dashed var(--border); border-radius: 12px; padding: 10px; margin-bottom: 12px; }
-        .attachments-title { font-size: 0.8rem; color: var(--accent); font-weight: 800; margin-bottom: 6px; }
-        .audio-player { width: 100%; height: 36px; margin-bottom: 6px; border-radius: 8px; }
-        .attached-img { max-width: 110px; max-height: 110px; border-radius: 8px; border: 1.5px solid var(--accent); object-fit: cover; cursor: pointer; }
-
-        .quick-btn-group { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; background: rgba(212,175,55,0.04); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; }
-        .quick-btn-group span { font-size: 0.76rem; font-weight: 800; color: var(--accent); margin-left: 6px; }
-        .btn-sub-action { background: var(--bg-base); border: 1.5px solid var(--border); color: var(--text-muted); padding: 4px 9px; border-radius: 8px; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
-        .btn-sub-action.selected { background: var(--accent); color: #030305; border-color: var(--accent); font-weight: 900; }
-
-        .card-bottom { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 12px; flex-wrap: wrap; gap: 8px; }
-        .action-btns-group { display: flex; gap: 6px; flex-wrap: wrap; }
-        .btn-card-action { height: 34px; border-radius: 10px; border: 1.5px solid var(--border); cursor: pointer; font-weight: 800; font-size: 0.8rem; padding: 0 10px; display: inline-flex; align-items: center; gap: 5px; background: var(--surface); color: var(--text-main); }
-        .btn-card-action:hover { border-color: var(--accent); }
-        .btn-delete { background: rgba(255, 51, 102, 0.15); color: var(--bright-red); border-color: var(--bright-red); }
-        .btn-working { background: rgba(212, 175, 55, 0.15); color: var(--accent); border-color: var(--accent); }
-        .btn-accept { background: rgba(16, 185, 129, 0.15); color: var(--accent-green); border-color: var(--accent-green); }
-        .btn-reject { background: rgba(255, 51, 102, 0.15); color: var(--bright-red); border-color: var(--bright-red); }
-        .btn-block { background: rgba(0, 0, 0, 0.6); color: #ff4444; border: 1px solid #ff4444; }
-        .btn-wa-a, .btn-wa-m { background: rgba(37, 211, 102, 0.15); color: #25d366; border: 1.5px solid rgba(37, 211, 102, 0.4); }
-        .btn-wa-verify { background: rgba(37, 211, 102, 0.15); color: #25d366; border: 1.5px solid rgba(37, 211, 102, 0.5); text-decoration: none; }
-        .btn-wa-verify:hover { background: rgba(37, 211, 102, 0.28); border-color: #25d366; }
-        .btn-wa-verify:disabled, .btn-wa-verify[disabled] { background: rgba(0, 0, 0, 0.35); color: var(--text-muted); border-color: var(--border); opacity: 0.55; cursor: not-allowed; }
+        /* ============ Buttons ============ */
+        .btn, .btn-action-main, .btn-card-action, .btn-sub-action, .pill-btn {
+            font-family: inherit; font-weight: 800; cursor: pointer; border: 1px solid var(--border);
+            display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap;
+            transition: transform .12s ease, background .18s ease, border-color .18s ease, color .18s ease;
+        }
+        .btn:active, .btn-action-main:active, .btn-card-action:active { transform: scale(.97); }
+        .btn-action-main {
+            height: 42px; padding: 0 16px; border-radius: 12px; font-size: .86rem;
+            background: linear-gradient(135deg, var(--accent), #c99a33); color: #16110a;
+            border-color: transparent; box-shadow: 0 8px 20px var(--accent-glow);
+        }
+        .btn-card-action { height: 38px; padding: 0 12px; border-radius: 11px; font-size: .8rem; background: var(--surface-2); color: var(--text-main); }
+        .btn-card-action:hover { border-color: var(--border-strong); }
+        .btn-ghost { background: transparent; color: var(--text-muted); }
+        .btn-delete, .btn-reject { background: var(--bad-soft); color: var(--bright-red); border-color: rgba(244, 63, 94, .4); }
+        .btn-accept { background: var(--ok-soft); color: var(--accent-green); border-color: rgba(34, 197, 94, .4); }
+        .btn-working { background: var(--warn-soft); color: var(--accent-orange); border-color: rgba(245, 158, 11, .4); }
+        .btn-block { background: rgba(0, 0, 0, .5); color: var(--bright-red); border-color: var(--bright-red); }
+        .btn-wa-a, .btn-wa-m, .btn-wa-verify { background: rgba(37, 211, 102, .12); color: #25d366; border-color: rgba(37, 211, 102, .45); text-decoration: none; }
+        .btn-wa-verify:disabled, .btn-wa-verify[disabled] { background: var(--surface-2); color: var(--text-dim); border-color: var(--border); opacity: .6; cursor: not-allowed; }
         .btn-wa-verify-wrap { display: inline-flex; }
+        .btn-block-full { width: 100%; }
+        .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-row--end { justify-content: flex-end; }
+        .btn-sub-action { height: 32px; padding: 0 10px; border-radius: 9px; font-size: .76rem; background: var(--surface-2); color: var(--text-muted); }
+        .btn-sub-action.selected { background: var(--accent); color: #16110a; border-color: transparent; }
 
-        .form-group { margin-bottom: 12px; text-align: right; }
-        .form-group label { display: block; margin-bottom: 5px; font-size: 0.85rem; font-weight: 700; color: var(--text-main); }
-        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 14px; background: var(--bg-base); border: 1.5px solid var(--border); border-radius: 12px; color: var(--text-main); outline: none; font-size: 0.9rem; }
-        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--accent); }
+        /* ============ Filters / inputs ============ */
+        .filter-bar { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+        @media (max-width: 680px) { .filter-bar { grid-template-columns: 1fr; } }
+        .filter-input, .field input, .field select, .field textarea, .form-group input, .form-group select, .form-group textarea, .auth-input {
+            width: 100%; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+            color: var(--text-main); font-size: .9rem; outline: none; padding: 11px 13px; font-family: inherit;
+        }
+        .filter-input:focus, .field input:focus, .field select:focus, .field textarea:focus, .form-group input:focus, .form-group select:focus, .form-group textarea:focus, .auth-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+        .field { margin-bottom: 10px; }
+        .field label, .form-group label { display: block; margin-bottom: 5px; font-size: .8rem; font-weight: 800; color: var(--text-muted); }
+        .form-group { margin-bottom: 12px; }
+        .field .input-wrap { position: relative; display: flex; align-items: center; }
+        .field .input-wrap input { padding-inline-end: 44px; }
+        .eye-btn { position: absolute; inset-inline-end: 6px; width: 32px; height: 32px; border-radius: 9px; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; display: grid; place-items: center; }
+        .hint { font-size: .76rem; color: var(--text-dim); line-height: 1.8; margin-top: 8px; }
+        .hint b { color: var(--text-muted); }
 
-        .drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(10px); z-index: 1000; display: none; }
+        /* ============ Badges ============ */
+        .status-badge, .queue-badge { padding: 3px 9px; border-radius: 8px; font-size: .74rem; font-weight: 800; border: 1px solid transparent; white-space: nowrap; }
+        .status-pending { background: var(--warn-soft); color: var(--accent-orange); border-color: rgba(245, 158, 11, .4); }
+        .status-working { background: var(--warn-soft); color: var(--accent-orange); border-color: rgba(245, 158, 11, .4); }
+        .status-accepted { background: var(--ok-soft); color: var(--accent-green); border-color: rgba(34, 197, 94, .4); }
+        .status-rejected { background: var(--bad-soft); color: var(--bright-red); border-color: rgba(244, 63, 94, .4); }
+        .status-blocked { background: rgba(0, 0, 0, .55); color: var(--bright-red); border-color: var(--bright-red); }
+        .queue-badge { background: var(--surface-2); color: var(--text-muted); border-color: var(--border); }
+        .queue-badge.priority-1 { background: linear-gradient(135deg, var(--primary), #c4144f); color: #fff; border-color: transparent; }
+
+        /* ============ Order card internals ============ */
+        .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+        .client-header-flex { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 10px; }
+        .client-avatar { width: 46px; height: 46px; border-radius: 14px; border: 1px solid var(--border-strong); object-fit: cover; background: var(--surface-2); cursor: pointer; flex: none; }
+        .client-info { color: var(--text-muted); font-size: .84rem; line-height: 1.9; min-width: 0; }
+        .client-info strong { color: var(--text-dim); font-weight: 800; font-size: .74rem; margin-inline-end: 4px; }
+        .order-details-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; margin-bottom: 10px; font-size: .83rem; line-height: 1.85; }
+        .order-details-box strong { color: var(--text-dim); font-size: .76rem; }
+        .attachments-box { background: var(--surface-2); border: 1px dashed var(--border-strong); border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+        .attachments-title { font-size: .78rem; color: var(--accent); font-weight: 800; margin-bottom: 6px; }
+        .audio-player { width: 100%; height: 36px; margin-bottom: 6px; border-radius: 9px; }
+        .attached-img { max-width: 110px; max-height: 110px; border-radius: 10px; border: 1px solid var(--border-strong); object-fit: cover; cursor: pointer; }
+        .card-bottom { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 11px; margin-top: 4px; flex-wrap: wrap; gap: 8px; }
+        .action-btns-group { display: flex; gap: 6px; flex-wrap: wrap; }
+
+        /* ============ Drawer ============ */
+        .drawer-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, .58); z-index: 200; display: none; }
         .drawer-overlay.active { display: block; }
-        .drawer-menu { position: fixed; top: 0; right: -320px; width: 300px; height: 100%; background: var(--surface); border-left: 1.5px solid var(--border); z-index: 1001; padding: 25px; transition: 0.3s ease; display: flex; flex-direction: column; }
-        .drawer-menu.active { right: 0; }
-        .drawer-nav-list { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
-        .drawer-nav-item { background: var(--bg-base); border: 1.5px solid var(--border); padding: 10px 14px; border-radius: 12px; cursor: pointer; font-weight: 800; font-size: 0.88rem; display: flex; align-items: center; gap: 10px; color: var(--text-main); }
-        .drawer-nav-item:hover { background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff; border-color: var(--accent); }
+        .drawer-menu { position: fixed; top: 0; left: -340px; width: 306px; max-width: 86vw; height: 100%; background: var(--bg-elev); border-right: 1px solid var(--border); z-index: 201; padding: 18px 16px 26px; transition: left .26s ease; display: flex; flex-direction: column; overflow-y: auto; box-shadow: 20px 0 40px rgba(0,0,0,.35); }
+        .drawer-menu.active { left: 0; }
+        .drawer-head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+        .drawer-head-title { font-weight: 900; color: var(--accent); font-size: .95rem; display: flex; align-items: center; gap: 8px; }
+        .drawer-group-label { font-size: .7rem; font-weight: 900; color: var(--text-dim); letter-spacing: .4px; margin: 14px 4px 7px; }
+        .drawer-nav-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+        .drawer-nav-item { background: var(--surface); border: 1px solid var(--border); padding: 11px 13px; border-radius: 12px; cursor: pointer; font-weight: 800; font-size: .85rem; display: flex; align-items: center; gap: 10px; color: var(--text-main); }
+        .drawer-nav-item i { color: var(--accent); width: 18px; text-align: center; font-size: .88rem; }
+        .drawer-nav-item.active { border-color: var(--border-strong); background: var(--surface-2); }
+        .drawer-foot { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); }
+        .drawer-account { font-size: .74rem; color: var(--text-dim); margin-bottom: 10px; word-break: break-all; direction: ltr; text-align: right; }
 
-        #admin-toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--surface); border: 2px solid var(--accent); color: var(--text-main); padding: 12px 24px; border-radius: 14px; font-weight: 800; font-size: 0.9rem; z-index: 99999; display: none; box-shadow: 0 12px 30px rgba(0,0,0,0.6), 0 0 20px var(--accent-glow); }
+        /* ============ Bottom nav ============ */
+        .bottom-nav { position: fixed; inset-inline: 0; bottom: 0; z-index: 60; background: var(--glass); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--border); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
+        .bottom-nav-inner { max-width: 980px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+        .nav-item { position: relative; background: none; border: 0; color: var(--text-dim); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 2px; border-radius: 13px; font-size: .66rem; font-weight: 800; font-family: inherit; cursor: pointer; }
+        .nav-item i { font-size: 1.02rem; }
+        .nav-item.active { color: var(--accent); background: rgba(216, 180, 90, .1); }
+        .nav-item .nav-badge { position: absolute; top: 3px; inset-inline-end: 22%; min-width: 15px; height: 15px; border-radius: 8px; background: var(--bright-red); color: #fff; font-size: .6rem; font-weight: 800; display: none; align-items: center; justify-content: center; padding: 0 3px; }
+
+        /* ============ Views ============ */
+        .tab-view { display: none; }
+        .tab-view.active { display: block; animation: fadeIn .22s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ============ Auth ============ */
+        .auth-overlay { position: fixed; inset: 0; background: radial-gradient(700px 420px at 50% 0%, rgba(153, 0, 51, .3), transparent 60%), rgba(5, 5, 8, .97); backdrop-filter: blur(16px); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .auth-card { background: linear-gradient(180deg, var(--surface), var(--bg-elev)); border: 1px solid var(--border-strong); box-shadow: var(--shadow); border-radius: 22px; padding: 26px 22px; max-width: 400px; width: 100%; text-align: center; }
+        .auth-mark { width: 62px; height: 62px; margin: 0 auto 14px; border-radius: 20px; display: grid; place-items: center; font-size: 1.5rem; color: #16110a; background: linear-gradient(135deg, var(--accent-2), var(--accent)); box-shadow: 0 10px 28px var(--accent-glow); }
+        .auth-card h2 { color: var(--text-main); font-weight: 900; margin-bottom: 6px; font-size: 1.25rem; }
+        .auth-card p { color: var(--text-muted); font-size: .82rem; margin-bottom: 18px; }
+        .auth-input { margin-bottom: 10px; text-align: right; }
+
+        /* ============ Toast ============ */
+        #admin-toast { position: fixed; bottom: calc(var(--nav-h) + 16px); left: 50%; transform: translateX(-50%); background: var(--surface-2); border: 1px solid var(--border-strong); color: var(--text-main); padding: 11px 18px; border-radius: 13px; font-weight: 800; font-size: .85rem; z-index: 9999; display: none; box-shadow: var(--shadow); max-width: 88vw; text-align: center; }
+
+        /* ============ Sub cards (settings) ============ */
+        .sub-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 13px; margin-bottom: 12px; }
+        .sub-card:last-child { margin-bottom: 0; }
+        .sub-title { display: flex; align-items: center; gap: 8px; font-size: .88rem; font-weight: 900; color: var(--text-main); margin-bottom: 11px; }
+        .sub-title i { color: var(--accent); font-size: .86rem; }
+        .session-line { font-size: .8rem; color: var(--text-muted); background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; padding: 9px 11px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .session-line code { direction: ltr; font-family: monospace; color: var(--accent); font-size: .82rem; }
+
+        /* ============ Misc legacy helpers ============ */
+        .quick-btn-group { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; align-items: center; background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; padding: 8px 10px; }
+        .quick-btn-group span { font-size: .74rem; font-weight: 800; color: var(--accent); margin-inline-end: 6px; }
+        .pill-btn { height: 36px; padding: 0 13px; border-radius: 50px; font-size: .8rem; background: var(--surface); color: var(--text-muted); }
+        .pill-btn.active { background: var(--accent); color: #16110a; border-color: transparent; }
+        .pills-bar { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 14px; }
+        .empty-state { text-align: center; color: var(--text-muted); padding: 26px 14px; font-size: .86rem; }
+        .table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+        .table th { color: var(--text-dim); font-size: .72rem; font-weight: 800; padding: 6px; text-align: right; }
+        .table td { padding: 8px 6px; border-top: 1px solid var(--border); }
+        a { color: var(--accent); }
+
+        /* ============ Key/value grid + tidy action rows ============ */
+        .kv-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; min-width: 0; }
+        @media (max-width: 380px) { .kv-grid { grid-template-columns: 1fr; } }
+        .kv { background: var(--surface-2); border: 1px solid var(--border); border-radius: 11px; padding: 7px 10px; min-width: 0; }
+        .kv span { display: block; font-size: .68rem; font-weight: 800; color: var(--text-dim); margin-bottom: 1px; }
+        .kv b { display: block; font-size: .84rem; font-weight: 800; color: var(--text-main); overflow-wrap: anywhere; }
+        .action-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+        .action-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; border-top: 1px solid var(--border); padding-top: 11px; margin-top: 10px; }
+        .action-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; border-top: 1px solid var(--border); padding-top: 11px; margin-top: 10px; }
+        .action-row { display: flex; gap: 7px; margin-top: 7px; }
+        .action-grid .btn-card-action, .action-grid-2 .btn-card-action, .action-grid-3 .btn-card-action { width: 100%; padding: 0 8px; }
+        .btn-span-2 { grid-column: 1 / -1; }
+        .icon-only { width: 44px; flex: none; padding: 0; }
+        .card-bottom { display: block; }
+
+        /* ============ Avatar fallback ============ */
+        .avatar-fallback { width: 46px; height: 46px; flex: none; border-radius: 14px; display: grid; place-items: center; font-weight: 900; font-size: 1.1rem; color: #16110a; background: linear-gradient(135deg, var(--accent-2), var(--accent)); border: 1px solid var(--border-strong); }
+
+        /* ============ Modal (one-time temporary password) ============ */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(3, 3, 6, .88); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+        .modal-card { background: linear-gradient(180deg, var(--surface), var(--bg-elev)); border: 1px solid var(--border-strong); border-radius: 20px; box-shadow: var(--shadow); padding: 20px 18px; max-width: 400px; width: 100%; text-align: center; margin: auto; }
+        .modal-mark { width: 54px; height: 54px; margin: 0 auto 10px; border-radius: 17px; display: grid; place-items: center; font-size: 1.25rem; color: #16110a; background: linear-gradient(135deg, var(--accent-2), var(--accent)); }
+        .modal-title { font-size: 1.08rem; font-weight: 900; margin-bottom: 3px; }
+        .modal-sub { font-size: .82rem; color: var(--text-muted); margin-bottom: 12px; }
+        .temp-pass { font-family: monospace; font-size: 1.45rem; font-weight: 900; letter-spacing: 2px; color: var(--accent); background: var(--surface-2); border: 1px dashed var(--border-strong); border-radius: 13px; padding: 12px; margin-bottom: 10px; user-select: all; }
+        .modal-note { font-size: .75rem; line-height: 1.8; color: var(--text-muted); background: var(--warn-soft); border: 1px solid rgba(245, 158, 11, .3); border-radius: 11px; padding: 9px 11px; margin-bottom: 10px; text-align: right; }
+        .modal-note i { color: var(--accent-orange); }
+        .modal-note b { color: var(--text-main); }
+        .temp-msg { font-size: .8rem; line-height: 1.9; color: var(--text-main); background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; text-align: right; white-space: pre-wrap; word-break: break-word; max-height: 132px; overflow-y: auto; }
+        .modal-actions { display: grid; gap: 8px; }
+
+        input[type="checkbox"] { accent-color: var(--accent); width: 17px; height: 17px; vertical-align: -3px; }
+        input[type="file"] { font-size: .82rem; }
+        ::placeholder { color: var(--text-dim); opacity: 1; }
+
     </style>
-    <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#990033">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="A&M Code">
 </head>
 <body>
-
-    <canvas id="binary-canvas"></canvas>
     <div id="admin-toast"></div>
 
     <!-- Supabase Auth Login Modal -->
     <div id="auth-modal" class="auth-overlay">
-        <div class="auth-card">
-            <div style="font-size: 2.8rem; color: var(--accent); margin-bottom: 15px; text-shadow: 0 0 20px var(--accent-glow);">
-                <i class="fa-solid fa-user-shield"></i>
-            </div>
+<div class="auth-card">
+            <div class="auth-mark"><i class="fa-solid fa-user-shield"></i></div>
             <h2>إدارة MA Code</h2>
-            <p>أدخل الإيميل وباسورد الأدمن المعتمدين لنخبة التطوير</p>
-            <input type="email" id="admin-email" class="auth-input" placeholder="admin@amcode.com" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email">
+            <p>سجّل دخول بحساب الإدارة المعتمد</p>
+            <input type="email" id="admin-email" class="auth-input" placeholder="الإيميل" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email">
             <input type="password" id="admin-password" class="auth-input" placeholder="كلمة المرور" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false">
-            <button class="btn-action-main" style="width: 100%; padding: 14px; font-size: 1rem; justify-content: center;" onclick="loginAdmin()">تسجيل الدخول الآمن</button>
+            <button class="btn-action-main btn-block-full" style="height:46px; font-size:.95rem; margin-top:6px;" onclick="loginAdmin()"><i class="fa-solid fa-lock"></i> تسجيل الدخول</button>
             <p id="pass-error" style="color: var(--bright-red); font-size: 0.85rem; margin-top: 12px; display: none; font-weight: 700;"></p>
         </div>
     </div>
 
-    <div class="container">
-        <!-- Top Navbar -->
-        <div class="top-navbar">
-            <div class="nav-brand">
-                <div class="brand-icon"><i class="fa-solid fa-sliders"></i></div>
-                <div>
+    <!-- App bar -->
+    <div class="app-bar">
+        <div class="app-bar-inner">
+            <div class="brand">
+                <div class="brand-mark"><i class="fa-solid fa-layer-group"></i></div>
+                <div class="brand-txt">
                     <div class="brand-title">إدارة MA Code</div>
-                    <div class="brand-sub" id="realtime-status-lbl">🟢 متصل لحظياً (Supabase Realtime)</div>
+                    <div class="brand-sub"><span class="dot"></span><span id="realtime-status-lbl">متصل لحظياً</span></div>
                 </div>
             </div>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                <button class="btn-card-action" onclick="testAlertSound()" title="تجربة صوت التنبيه"><i class="fa-solid fa-volume-high" style="color:var(--accent);"></i> صوت</button>
-                <button class="btn-nav-icon" onclick="openAdminNotifBell()" title="الإشعارات" style="position:relative;">
+            <div class="app-bar-actions">
+                <button class="icon-btn" onclick="testAlertSound()" title="تجربة صوت التنبيه"><i class="fa-solid fa-volume-high"></i></button>
+                <button class="icon-btn" onclick="openAdminNotifBell()" title="الإشعارات">
                     <i class="fa-solid fa-bell"></i>
-                    <span id="admin-notif-badge" style="display:none;position:absolute;top:-6px;left:-6px;min-width:18px;height:18px;border-radius:9px;background:#ef4444;color:#fff;font-size:.7rem;font-weight:800;align-items:center;justify-content:center;padding:0 4px;">0</span>
+                    <span id="admin-notif-badge" class="badge-dot">0</span>
                 </button>
-                <button class="btn-nav-icon" onclick="toggleTheme()" title="تبديل الإضاءة"><i class="fa-solid fa-moon" id="theme-icon"></i></button>
-                <button class="btn-logout" onclick="logoutAdmin()"><i class="fa-solid fa-right-from-bracket"></i> خروج</button>
-                <button class="btn-nav-icon" id="open-drawer-btn"><i class="fa-solid fa-bars"></i></button>
+                <button class="icon-btn" onclick="toggleTheme()" title="تبديل الإضاءة"><i class="fa-solid fa-moon" id="theme-icon"></i></button>
+                <button class="icon-btn" id="open-drawer-btn" title="كل الأقسام"><i class="fa-solid fa-bars"></i></button>
             </div>
         </div>
+    </div>
 
+    <div class="container">
+        <div id="dash-strip">
         <!-- Compact Counters Dashboard (Side-by-Side 4 items) -->
         <div class="stats-grid">
             <div class="stat-box">
                 <div><div class="num" id="stat-today">0</div><div class="lbl">جديد النهارده</div></div>
-                <i class="fa-solid fa-bolt" style="font-size:1.3rem; color:var(--accent-orange);"></i>
+                <i class="fa-solid fa-bolt" style="color:var(--accent-orange);"></i>
             </div>
             <div class="stat-box">
                 <div><div class="num" id="stat-working">0</div><div class="lbl">شغالين عليه</div></div>
-                <i class="fa-solid fa-gears" style="font-size:1.3rem; color:var(--accent);"></i>
+                <i class="fa-solid fa-gears" style="color:var(--accent);"></i>
             </div>
             <div class="stat-box">
                 <div><div class="num" id="stat-done">0</div><div class="lbl">تم الإنجاز</div></div>
-                <i class="fa-solid fa-circle-check" style="font-size:1.3rem; color:var(--accent-green);"></i>
+                <i class="fa-solid fa-circle-check" style="color:var(--accent-green);"></i>
             </div>
             <div class="stat-box">
                 <div><div class="num" id="stat-total">0</div><div class="lbl">الإجمالي</div></div>
-                <i class="fa-solid fa-layer-group" style="font-size:1.3rem; color:var(--bright-red);"></i>
+                <i class="fa-solid fa-layer-group" style="color:var(--text-muted);"></i>
             </div>
         </div>
 
@@ -235,10 +366,10 @@
         <div class="status-control-banner">
             <div class="status-header-toggle" onclick="toggleStatusPanel()">
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <i class="fa-solid fa-gear" style="color:var(--accent);"></i>
-                    <strong style="color:var(--accent); font-size:0.9rem;">حالة استقبال الطلبات للزبائن (اضغط للفتح والإغلاق)</strong>
+                    <i class="fa-solid fa-tower-broadcast" style="color:var(--accent);"></i>
+                    <strong>حالة استقبال الطلبات</strong>
                 </div>
-                <button class="btn-card-action" style="height:28px; font-size:0.74rem;"><i class="fa-solid fa-chevron-down" id="status-chevron"></i> تحكم</button>
+                <span class="btn-card-action" style="height:30px; font-size:.74rem; pointer-events:none;"><i class="fa-solid fa-chevron-down" id="status-chevron"></i> تحكم</span>
             </div>
             <div class="status-collapsible-content" id="status-panel-content">
                 <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;">اختر الحالة المناسبة بضغطة زر سريعة:</div>
@@ -250,25 +381,7 @@
             </div>
         </div>
 
-        <!-- Navigation Pills Bar -->
-        <div class="pills-bar">
-            <button class="pill-btn active" onclick="switchTab('orders-view', this)"><i class="fa-solid fa-receipt"></i> الفويسات والطلبات</button>
-            <button class="pill-btn" onclick="switchTab('accounts-view', this)"><i class="fa-solid fa-user-plus"></i> حسابات العملاء</button>
-            <button class="pill-btn" onclick="switchTab('team-view', this)"><i class="fa-solid fa-users"></i> الفريق</button>
-            <button class="pill-btn" onclick="switchTab('recovery-view', this)"><i class="fa-solid fa-key"></i> طلبات الاسترجاع <span id="recovery-badge" style="display:none; background:#ef4444; color:#fff; border-radius:10px; padding:1px 7px; font-size:0.7rem; margin-inline-start:4px;"></span></button>
-            <button class="pill-btn" onclick="switchTab('portfolio-view', this)"><i class="fa-solid fa-briefcase"></i> إدارة أعمالنا</button>
-            <button class="pill-btn" onclick="switchTab('about-video-view', this)"><i class="fa-solid fa-video"></i> فيديو من نحن</button>
-            <button class="pill-btn" onclick="switchTab('notifications-view', this)"><i class="fa-solid fa-bell"></i> الإشعارات</button>
-            <button class="pill-btn" onclick="switchTab('reviews-view', this)"><i class="fa-solid fa-star"></i> التقييمات</button>
-            <button class="pill-btn" onclick="switchTab('blocked-view', this)"><i class="fa-solid fa-ban"></i> البلوك</button>
-            <button class="pill-btn" onclick="switchTab('deleted-view', this)"><i class="fa-solid fa-rotate-left"></i> الحسابات المحذوفة <span id="deleted-count" style="font-size:0.72rem; color:var(--text-muted); font-weight:700;"></span></button>
-            <button class="pill-btn" onclick="switchTab('age-verify-view', this)"><i class="fa-solid fa-id-card"></i> التأكد من العمر</button>
-            <button class="pill-btn" onclick="switchTab('services-view', this)"><i class="fa-solid fa-list-check"></i> الخدمات</button>
-            <button class="pill-btn" onclick="switchTab('analytics-view', this)"><i class="fa-solid fa-chart-line"></i> التحليلات</button>
-            <button class="pill-btn" onclick="switchTab('myaccount-view', this)"><i class="fa-solid fa-user-shield"></i> حسابي</button>
-            <button class="pill-btn" onclick="switchTab('settings-view', this)"><i class="fa-solid fa-gear"></i> الإعدادات والنسخ</button>
         </div>
-
         <!-- VIEW 1: ORDERS & VOICE NOTES -->
         <div id="orders-view" class="tab-view active">
             <div class="section-bar">
@@ -284,18 +397,18 @@
             <div class="filter-bar">
                 <input type="text" id="order-search-input" class="filter-input" placeholder="🔍 ابحث بالاسم، الهاتف، أو رقم الطلب..." oninput="applyOrdersFilter()">
                 <select id="order-status-filter" class="filter-input" onchange="applyOrdersFilter()">
-                    <option value="active_only">📋 الطلبات الجارية (بدون المنجزة)</option>
-                    <option value="all">🌐 كل الطلبات (شامل المنجزة)</option>
-                    <option value="جديد">🟠 جديد</option>
-                    <option value="نعمل عليه">🟡 نعمل عليه</option>
-                    <option value="تم الإنجاز">🟢 تم الإنجاز</option>
-                    <option value="مرفوض">🔴 مرفوض</option>
+                    <option value="active_only">الطلبات الجارية (بدون المنجزة)</option>
+                    <option value="all">كل الطلبات (شامل المنجزة)</option>
+                    <option value="جديد">جديد</option>
+                    <option value="نعمل عليه">نعمل عليه</option>
+                    <option value="تم الإنجاز">تم الإنجاز</option>
+                    <option value="مرفوض">مرفوض</option>
                 </select>
                 <select id="order-worker-filter" class="filter-input" onchange="applyOrdersFilter()">
-                    <option value="all">👥 كل المطورين</option>
-                    <option value="عبدو">👨‍💻 عبدو</option>
-                    <option value="محمود">👨‍💻 محمود</option>
-                    <option value="unassigned">⚪ غير معيّن بعد</option>
+                    <option value="all">كل المطورين</option>
+                    <option value="عبدو">عبدو</option>
+                    <option value="محمود">محمود</option>
+                    <option value="unassigned">غير معيّن بعد</option>
                 </select>
             </div>
 
@@ -310,6 +423,10 @@
             </div>
             <div class="filter-bar" style="grid-template-columns:1fr;">
                 <input type="text" id="account-search-input" class="filter-input" placeholder="🔍 ابحث بالاسم أو رقم الواتساب أو المدينة..." oninput="applyAccountsFilter()">
+            </div>
+            <div class="info-card" style="font-size:.8rem; color:var(--text-muted); line-height:1.9;">
+                <i class="fa-solid fa-lock" style="color:var(--accent);"></i> كلمات مرور العملاء <b style="color:var(--text-main);">مش بتتشاف ولا بتتخزن عندنا</b> — النظام بيحفظها مشفّرة ومبيرجّعهاش لأي حد.
+                لو عميل نسي باسورده أو مش قادر يدخل: اضغط <b style="color:var(--text-main);">«إعادة تعيين كلمة المرور»</b> على حسابه، هيطلعلك باسورد مؤقت مرة واحدة، وتبعتهوله من نفس الشاشة.
             </div>
             <div id="accounts-container">جارٍ تحميل الحسابات...</div>
         </div>
@@ -387,8 +504,8 @@
                 <div class="form-group">
                     <label>نوع الإشعار:</label>
                     <select id="notif-target-type" onchange="toggleAccountSelection()">
-                        <option value="all">📢 إشعار عام لجميع الحسابات</option>
-                        <option value="single">🎯 إشعار مخصص لرقم معين</option>
+                        <option value="all">إشعار عام لجميع الحسابات</option>
+                        <option value="single">إشعار مخصص لرقم معين</option>
                     </select>
                 </div>
                 <div class="form-group" id="account-select-group" style="display:none;">
@@ -480,7 +597,53 @@
 
         <!-- VIEW 8: SETTINGS & BACKUP -->
         <div id="settings-view" class="tab-view">
-            <div class="section-bar"><div class="section-title"><i class="fa-solid fa-sliders"></i> إعدادات الأرقام والنسخ الاحتياطي</div></div>
+            <div class="section-bar"><div class="section-title"><i class="fa-solid fa-sliders"></i> الإعدادات</div></div>
+            <div class="info-card" id="admin-account-card">
+                <div class="card-head"><i class="fa-solid fa-user-shield"></i><h3>حساب الإدارة (الدخول على التطبيق)</h3></div>
+                <div class="session-line" id="admin-session-line"><i class="fa-solid fa-circle-info" style="color:var(--accent);"></i> جارٍ قراءة بيانات الحساب...</div>
+
+                <div class="sub-card">
+                    <div class="sub-title"><i class="fa-solid fa-key"></i> تغيير كلمة مرور الإدارة</div>
+                    <div class="field">
+                        <label>كلمة المرور الحالية</label>
+                        <div class="input-wrap">
+                            <input type="password" id="pw-current" autocomplete="current-password" placeholder="••••••••">
+                            <button class="eye-btn" type="button" onclick="togglePw('pw-current', this)"><i class="fa-solid fa-eye"></i></button>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label>كلمة المرور الجديدة</label>
+                        <div class="input-wrap">
+                            <input type="password" id="pw-new" autocomplete="new-password" placeholder="6 حروف أو أرقام على الأقل">
+                            <button class="eye-btn" type="button" onclick="togglePw('pw-new', this)"><i class="fa-solid fa-eye"></i></button>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label>تأكيد كلمة المرور الجديدة</label>
+                        <div class="input-wrap">
+                            <input type="password" id="pw-confirm" autocomplete="new-password" placeholder="اكتبها تاني">
+                            <button class="eye-btn" type="button" onclick="togglePw('pw-confirm', this)"><i class="fa-solid fa-eye"></i></button>
+                        </div>
+                    </div>
+                    <button class="btn-action-main btn-block-full" onclick="changeAdminPassword()"><i class="fa-solid fa-shield-halved"></i> تحديث كلمة المرور</button>
+                    <p class="hint">لازم تدخل كلمة المرور الحالية الأول. الجديدة هي اللي هتشتغل معاك من المرة الجاية.</p>
+                </div>
+
+                <div class="sub-card">
+                    <div class="sub-title"><i class="fa-solid fa-envelope-open-text"></i> إيميل تسجيل الدخول (الموظفين)</div>
+                    <div class="field"><label>الإيميل الحالي</label><input type="email" id="admin-email-current" dir="ltr" disabled></div>
+                    <div class="field"><label>الإيميل الجديد</label><input type="email" id="admin-email-new" dir="ltr" placeholder="new@example.com" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="email"></div>
+                    <div class="field">
+                        <label>كلمة المرور للتأكيد</label>
+                        <div class="input-wrap">
+                            <input type="password" id="email-pw" autocomplete="current-password" placeholder="كلمة مرورك الحالية">
+                            <button class="eye-btn" type="button" onclick="togglePw('email-pw', this)"><i class="fa-solid fa-eye"></i></button>
+                        </div>
+                    </div>
+                    <button class="btn-action-main btn-block-full" onclick="changeAdminEmail()"><i class="fa-solid fa-envelope"></i> تغيير إيميل الدخول</button>
+                    <p class="hint">هنبعت لينك تأكيد على الإيميل الجديد. افتحه، وبعدها الدخول على التطبيق يبقى بالإيميل الجديد وكل بياناتك زي ما هي.</p>
+                </div>
+            </div>
             <div class="info-card">
                 <h3 style="color:var(--accent); margin-bottom:10px;"><i class="fa-brands fa-whatsapp"></i> أرقام واتساب الإدارة:</h3>
                 <div class="form-group"><label>رقم عبد الرحمن (واتساب):</label><input type="text" id="setting-p1" value="201148041323"></div>
@@ -497,56 +660,60 @@
         </div>
     </div>
 
-        <div id="myaccount-view" class="tab-view">
-            <div class="section-bar"><div class="section-title"><i class="fa-solid fa-user-shield"></i> حسابي — كلمة السر وإيميل الدخول</div></div>
-            <div class="info-card">
-                <div style="font-size:.88rem; color:var(--text-muted); margin-bottom:6px;">إيميل الدخول المسجّل دلوقتي:</div>
-                <div id="myaccount-email" style="font-family:monospace; direction:ltr; color:var(--accent); font-weight:800;">—</div>
-                <div style="font-size:.78rem; color:var(--text-muted); margin-top:8px; line-height:1.8;">التغييرات هنا بتخص حسابك انت بس. مفيش حد يقدر يغيّر كلمة سر أو إيميل أدمن تاني من هنا.</div>
-            </div>
-            <div class="info-card">
-                <h3 style="color:var(--accent); margin-bottom:10px;"><i class="fa-solid fa-key"></i> تغيير كلمة السر</h3>
-                <div class="form-group"><label>كلمة السر الحالية:</label><input type="password" id="pw-current" autocomplete="current-password" dir="ltr"></div>
-                <div class="form-group"><label>كلمة السر الجديدة (٨ حروف على الأقل):</label><input type="password" id="pw-new" autocomplete="new-password" dir="ltr"></div>
-                <div class="form-group"><label>اكتب الجديدة تاني:</label><input type="password" id="pw-new2" autocomplete="new-password" dir="ltr"></div>
-                <button class="btn-action-main" style="width:100%; justify-content:center;" onclick="changeMyPassword()"><i class="fa-solid fa-floppy-disk"></i> احفظ كلمة السر الجديدة</button>
-                <div id="pw-msg" style="margin-top:12px; font-size:.88rem; line-height:1.9;"></div>
-            </div>
-            <div class="info-card">
-                <h3 style="color:var(--accent); margin-bottom:10px;"><i class="fa-solid fa-envelope"></i> تغيير إيميل الدخول</h3>
-                <div class="form-group"><label>كلمة السر الحالية:</label><input type="password" id="em-current" autocomplete="current-password" dir="ltr"></div>
-                <div class="form-group"><label>الإيميل الجديد:</label><input type="email" id="em-new" autocomplete="email" dir="ltr" placeholder="name@example.com"></div>
-                <button class="btn-action-main" style="width:100%; justify-content:center;" onclick="changeMyEmail()"><i class="fa-solid fa-envelope-circle-check"></i> غيّر إيميل الدخول</button>
-                <div id="em-msg" style="margin-top:12px; font-size:.88rem; line-height:1.9;"></div>
-                <div style="font-size:.78rem; color:var(--text-muted); margin-top:10px; line-height:1.8;">بعد التغيير الدخول هيكون بالإيميل الجديد. صلاحياتك كأدمن وطلبات الموقع مش بيتأثروا.</div>
-            </div>
-        </div>
     <!-- Slide Drawer -->
     <div class="drawer-overlay" id="drawer-overlay"></div>
     <div class="drawer-menu" id="drawer-menu">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px;">
-            <div style="font-weight:900; color:var(--accent);"><i class="fa-solid fa-compass"></i> الأقسام السريعة</div>
-            <button class="btn-nav-icon" id="close-drawer-btn"><i class="fa-solid fa-xmark"></i></button>
+        <div class="drawer-head">
+            <div class="drawer-head-title"><i class="fa-solid fa-compass"></i> كل الأقسام</div>
+            <button class="icon-btn" id="close-drawer-btn"><i class="fa-solid fa-xmark"></i></button>
         </div>
+
+        <div class="drawer-group-label">المتابعة اليومية</div>
         <ul class="drawer-nav-list">
-            <li class="drawer-nav-item" onclick="switchTab('orders-view'); closeDrawer();"><i class="fa-solid fa-receipt"></i> فويسات والطلبات</li>
-            <li class="drawer-nav-item" onclick="switchTab('accounts-view'); closeDrawer();"><i class="fa-solid fa-user-plus"></i> حسابات العملاء</li>
-            <li class="drawer-nav-item" onclick="switchTab('team-view'); closeDrawer();"><i class="fa-solid fa-users"></i> الفريق</li>
-            <li class="drawer-nav-item" onclick="switchTab('recovery-view'); closeDrawer();"><i class="fa-solid fa-key"></i> طلبات الاسترجاع <span id="recovery-badge-2" style="display:none; background:#ef4444; color:#fff; border-radius:10px; padding:1px 7px; font-size:0.7rem; margin-inline-start:4px;"></span></li>
-            <li class="drawer-nav-item" onclick="switchTab('portfolio-view'); closeDrawer();"><i class="fa-solid fa-briefcase"></i> إدارة أعمالنا</li>
-            <li class="drawer-nav-item" onclick="switchTab('about-video-view'); closeDrawer();"><i class="fa-solid fa-video"></i> فيديو من نحن</li>
-            <li class="drawer-nav-item" onclick="switchTab('notifications-view'); closeDrawer();"><i class="fa-solid fa-bell"></i> الإشعارات</li>
-            <li class="drawer-nav-item" onclick="switchTab('reviews-view'); closeDrawer();"><i class="fa-solid fa-star"></i> التقييمات</li>
-            <li class="drawer-nav-item" onclick="switchTab('blocked-view'); closeDrawer();"><i class="fa-solid fa-ban"></i> البلوك</li>
-            <li class="drawer-nav-item" onclick="switchTab('deleted-view'); closeDrawer();"><i class="fa-solid fa-rotate-left"></i> الحسابات المحذوفة</li>
-            <li class="drawer-nav-item" onclick="switchTab('age-verify-view'); closeDrawer();"><i class="fa-solid fa-id-card"></i> التأكد من العمر</li>
-            <li class="drawer-nav-item" onclick="switchTab('services-view'); closeDrawer();"><i class="fa-solid fa-list-check"></i> الخدمات</li>
-            <li class="drawer-nav-item" onclick="switchTab('analytics-view'); closeDrawer();"><i class="fa-solid fa-chart-line"></i> التحليلات</li>
-            <li class="drawer-nav-item" onclick="switchTab('myaccount-view'); closeDrawer();"><i class="fa-solid fa-user-shield"></i> حسابي</li>
-            <li class="drawer-nav-item" onclick="switchTab('settings-view'); closeDrawer();"><i class="fa-solid fa-gear"></i> الإعدادات والنسخ</li>
+            <li class="drawer-nav-item" data-view="orders-view" onclick="switchTab('orders-view'); closeDrawer();"><i class="fa-solid fa-receipt"></i> الطلبات والفويسات</li>
+            <li class="drawer-nav-item" data-view="notifications-view" onclick="switchTab('notifications-view'); closeDrawer();"><i class="fa-solid fa-bell"></i> الإشعارات</li>
+            <li class="drawer-nav-item" data-view="recovery-view" onclick="switchTab('recovery-view'); closeDrawer();"><i class="fa-solid fa-key"></i> طلبات الاسترجاع <span id="recovery-badge-2" style="display:none; background:var(--bright-red); color:#fff; border-radius:10px; padding:1px 7px; font-size:.7rem; margin-inline-start:auto;"></span></li>
         </ul>
+
+        <div class="drawer-group-label">العملاء</div>
+        <ul class="drawer-nav-list">
+            <li class="drawer-nav-item" data-view="accounts-view" onclick="switchTab('accounts-view'); closeDrawer();"><i class="fa-solid fa-users"></i> حسابات العملاء</li>
+            <li class="drawer-nav-item" data-view="deleted-view" onclick="switchTab('deleted-view'); closeDrawer();"><i class="fa-solid fa-rotate-left"></i> الحسابات المحذوفة <span id="deleted-count" style="font-size:.72rem; color:var(--text-dim); font-weight:700; margin-inline-start:auto;"></span></li>
+            <li class="drawer-nav-item" data-view="blocked-view" onclick="switchTab('blocked-view'); closeDrawer();"><i class="fa-solid fa-ban"></i> البلوك</li>
+            <li class="drawer-nav-item" data-view="age-verify-view" onclick="switchTab('age-verify-view'); closeDrawer();"><i class="fa-solid fa-id-card"></i> التأكد من العمر</li>
+        </ul>
+
+        <div class="drawer-group-label">المحتوى والموقع</div>
+        <ul class="drawer-nav-list">
+            <li class="drawer-nav-item" data-view="team-view" onclick="switchTab('team-view'); closeDrawer();"><i class="fa-solid fa-user-group"></i> الفريق</li>
+            <li class="drawer-nav-item" data-view="portfolio-view" onclick="switchTab('portfolio-view'); closeDrawer();"><i class="fa-solid fa-briefcase"></i> أعمالنا</li>
+            <li class="drawer-nav-item" data-view="about-video-view" onclick="switchTab('about-video-view'); closeDrawer();"><i class="fa-solid fa-video"></i> فيديو من نحن</li>
+            <li class="drawer-nav-item" data-view="services-view" onclick="switchTab('services-view'); closeDrawer();"><i class="fa-solid fa-list-check"></i> الخدمات</li>
+            <li class="drawer-nav-item" data-view="reviews-view" onclick="switchTab('reviews-view'); closeDrawer();"><i class="fa-solid fa-star"></i> التقييمات</li>
+        </ul>
+
+        <div class="drawer-group-label">النظام</div>
+        <ul class="drawer-nav-list">
+            <li class="drawer-nav-item" data-view="analytics-view" onclick="switchTab('analytics-view'); closeDrawer();"><i class="fa-solid fa-chart-line"></i> التحليلات</li>
+            <li class="drawer-nav-item" data-view="settings-view" onclick="switchTab('settings-view'); closeDrawer();"><i class="fa-solid fa-gear"></i> الإعدادات والنسخ</li>
+        </ul>
+
+        <div class="drawer-foot">
+            <div class="drawer-account" id="drawer-account">—</div>
+            <button class="btn-card-action btn-block-full btn-reject" onclick="logoutAdmin()"><i class="fa-solid fa-right-from-bracket"></i> تسجيل الخروج</button>
+        </div>
     </div>
 
+    <!-- Bottom navigation -->
+    <nav class="bottom-nav">
+        <div class="bottom-nav-inner">
+            <button class="nav-item active" id="nav-orders" onclick="switchTab('orders-view')"><i class="fa-solid fa-receipt"></i><span>الطلبات</span></button>
+            <button class="nav-item" id="nav-accounts" onclick="switchTab('accounts-view')"><i class="fa-solid fa-users"></i><span>العملاء</span></button>
+            <button class="nav-item" id="nav-content" onclick="switchTab('team-view')"><i class="fa-solid fa-images"></i><span>المحتوى</span></button>
+            <button class="nav-item" id="nav-analytics" onclick="switchTab('analytics-view')"><i class="fa-solid fa-chart-line"></i><span>التحليلات</span></button>
+            <button class="nav-item" id="nav-settings" onclick="switchTab('settings-view')"><i class="fa-solid fa-gear"></i><span>الإعدادات</span></button>
+        </div>
+    </nav>
     <script>
         const SUPABASE_URL = 'https://qmvnobnkzdqgasollkzv.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_AETlvXHTGMEtQPQCQOhEKQ_Bn7tJX0K';
@@ -714,6 +881,8 @@
             loadAccountsForNotifications();
             renderServices();
             initOrdersRealtime();
+            loadAdminAccountInfo();
+            loadRecoveryBadge();
         }
 
         async function logoutAdmin() {
@@ -919,6 +1088,30 @@
             box.innerHTML = html;
         }
 
+        const NAV_MAP = {
+            'orders-view': 'nav-orders',
+            'notifications-view': 'nav-orders',
+            'recovery-view': 'nav-accounts',
+            'accounts-view': 'nav-accounts',
+            'deleted-view': 'nav-accounts',
+            'blocked-view': 'nav-accounts',
+            'age-verify-view': 'nav-accounts',
+            'team-view': 'nav-content',
+            'portfolio-view': 'nav-content',
+            'about-video-view': 'nav-content',
+            'services-view': 'nav-content',
+            'reviews-view': 'nav-content',
+            'analytics-view': 'nav-analytics',
+            'settings-view': 'nav-settings'
+        };
+        function syncNav(viewId) {
+            const target = NAV_MAP[viewId] || '';
+            document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.id === target));
+            document.querySelectorAll('.drawer-nav-item').forEach(b => b.classList.toggle('active', b.getAttribute('data-view') === viewId));
+            const strip = document.getElementById('dash-strip');
+            if (strip) strip.style.display = (viewId === 'orders-view') ? '' : 'none';
+            try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+        }
         function switchTab(viewId, btn = null) {
             document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
             document.getElementById(viewId).classList.add('active');
@@ -926,6 +1119,7 @@
                 document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
             }
+            syncNav(viewId);
             if (viewId === 'orders-view') renderQueueOrders();
             if (viewId === 'accounts-view') renderAddedAccounts();
             if (viewId === 'team-view') renderTeamAdmin();
@@ -936,7 +1130,6 @@
             if (viewId === 'reviews-view') renderAdminReviews();
             if (viewId === 'blocked-view') renderBlockedUsers();
             if (viewId === 'deleted-view') renderDeletedAccounts();
-            if (viewId === 'myaccount-view') renderMyAccount();
             if (viewId === 'services-view') renderServices();
             if (viewId === 'analytics-view') renderAnalytics();
         }
@@ -1221,7 +1414,7 @@
                 <div class="order-card ${queueNumber === 1 ? 'first-in-queue' : ''}">
                     <div class="card-top">
                         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                            <div class="queue-badge ${queueNumber === 1 ? 'priority-1' : ''}">${queueNumber === 1 ? '🔴 الأول (#1)' : 'الدور #' + queueNumber}</div>
+                            <div class="queue-badge ${queueNumber === 1 ? 'priority-1' : ''}">${queueNumber === 1 ? 'الأول في الدور' : 'الدور #' + queueNumber}</div>
                             <span style="font-family:monospace; color:var(--accent); font-weight:900; font-size:0.9rem;">${codeText}</span>
                             ${r.assigned ? `<span style="background:rgba(16,185,129,0.18); color:#4ade80; border:1px solid #4ade80; padding:2px 8px; border-radius:6px; font-size:0.72rem; font-weight:800;">👨‍💻 ${escapeHtml(r.assigned)}</span>` : ''}
                         </div>
@@ -1230,13 +1423,13 @@
 
                     <div class="client-header-flex">
                         ${(r.selfie_path || r.avatar) ? `<img ${r.selfie_path ? `data-selfie="${escapeHtml(r.selfie_path)}"` : ''} src="${r.selfie_path ? 'data:image/gif;base64,R0lGODlhAQABAAAAACw=' : escapeHtml(r.avatar)}" class="client-avatar" alt="سيلفي" onclick="window.open(this.src)">` : ''}
-                        <div class="client-info">
-                            <strong>العميل:</strong> ${escapeHtml(r.name || '—')}<br>
-                            <strong>الهاتف:</strong> <span style="font-family:monospace;">${safePhone || '—'}</span><br>
-                            <strong>الباقة:</strong> ${escapeHtml(r.pkg || '—')}<br>
-                            <strong>نوع المشروع:</strong> ${escapeHtml(r.type || '—')}<br>
-                            <strong>السعر:</strong> <span style="color:var(--accent-green); font-weight:800;">${price}</span><br>
-                            <strong>التاريخ:</strong> ${escapeHtml(r.dateText || '—')}
+                        <div class="kv-grid">
+                            <div class="kv"><span>العميل</span><b>${escapeHtml(r.name || '—')}</b></div>
+                            <div class="kv"><span>الهاتف</span><b dir="ltr">${safePhone || '—'}</b></div>
+                            <div class="kv"><span>الباقة</span><b>${escapeHtml(r.pkg || '—')}</b></div>
+                            <div class="kv"><span>نوع المشروع</span><b>${escapeHtml(r.type || '—')}</b></div>
+                            <div class="kv"><span>السعر</span><b style="color:var(--accent-green)">${price}</b></div>
+                            <div class="kv"><span>التاريخ</span><b>${escapeHtml(r.dateText || '—')}</b></div>
                         </div>
                     </div>
 
@@ -1249,15 +1442,15 @@
                     </div>` : ''}
 
                     <div class="card-bottom">
-                        <div class="action-btns-group">
+                        <div class="action-grid">
                             <button class="btn-card-action btn-working" onclick="setOrderStatusAction(${jsSafe(safeSource)}, ${jsSafe(r.id)}, 'نعمل عليه')"><i class="fa-solid fa-spinner"></i> نعمل عليه</button>
                             <button class="btn-card-action btn-accept" onclick="setOrderStatusAction(${jsSafe(safeSource)}, ${jsSafe(r.id)}, 'تم الإنجاز')"><i class="fa-solid fa-check"></i> إنجاز</button>
                             <button class="btn-card-action btn-reject" onclick="setOrderStatusAction(${jsSafe(safeSource)}, ${jsSafe(r.id)}, 'مرفوض')"><i class="fa-solid fa-xmark"></i> رفض</button>
-                            <button class="btn-card-action btn-delete" onclick="deleteAnyOrder(${jsSafe(safeSource)}, ${jsSafe(r.id)})"><i class="fa-solid fa-trash"></i></button>
+                            
                         </div>
-                        <div class="action-btns-group">
+                        <div class="action-row">
                             <button class="btn-card-action btn-wa-a" onclick="waOrder(${jsSafe(r.phone || '')}, ${jsSafe(r.code || '')})"><i class="fa-brands fa-whatsapp"></i> واتساب</button>
-                        </div>
+                        <button class="btn-card-action btn-delete icon-only" onclick="deleteAnyOrder(${jsSafe(safeSource)}, ${jsSafe(r.id)})"><i class="fa-solid fa-trash"></i></button></div>
                     </div>
                 </div>`;
             }).join('');
@@ -1441,19 +1634,20 @@
                 const accDigits = phoneDigits(acc.whatsapp);
                 const blockedRow = accDigits ? blockedCache.find(b => phoneDigits(b.phone) === accDigits) : null;
                 const isAdminAcc = !!acc.is_admin;
-                const avatar = acc.photo_signed || (/^(https?:\/\/|data:)/i.test(String(acc.avatar_url || '')) ? acc.avatar_url : '') || 'https://via.placeholder.com/50';
+                const avatar = acc.photo_signed || (/^(https?:\/\/|data:)/i.test(String(acc.avatar_url || '')) ? acc.avatar_url : '');
+                const avatarHtml = avatar ? `${avatarHtml}` : `<div class="avatar-fallback">${escapeHtml(String(acc.name || '؟').trim().charAt(0))}</div>`;
                 const phone = acc.whatsapp || '';
                 return `
                 <div class="account-card">
                     <div class="client-header-flex">
-                        <img src="${escapeHtml(avatar)}" class="client-avatar" alt="صورة الحساب" onclick="window.open(this.src)">
-                        <div class="client-info">
-                            <strong>الاسم:</strong> ${escapeHtml(acc.name || 'بدون اسم')}${isAdminAcc ? ' <span class="status-badge status-accepted" style="font-size:0.68rem; padding:2px 8px; vertical-align:middle;">👑 أدمن</span>' : ''}${acc.is_verified ? ' <span style="display:inline-flex; align-items:center; gap:4px; color:#0ea5e9; font-weight:900; font-size:0.7rem; vertical-align:middle;">' + VERIFIED_SVG + ' موثق</span>' : ''}<br>
-                            <strong>واتساب:</strong> <span style="font-family:monospace;">${escapeHtml(phone || '—')}</span><br>
-                            <strong>الإيميل:</strong> <span dir="ltr" style="font-family:monospace; font-size:0.82rem;">${escapeHtml(acc.email || '—')}</span><br>
-                            <strong>المدينة:</strong> ${escapeHtml(acc.city || '—')}<br>
-                            <strong>تاريخ التسجيل:</strong> ${escapeHtml(joined)}
-                        </div>
+                        ${avatarHtml}
+                        <div class="kv-grid">
+                            <div class="kv" style="grid-column:1/-1;"><span>الاسم</span><b>${escapeHtml(acc.name || 'بدون اسم')}${isAdminAcc ? ' <span class="status-badge status-accepted" style="font-size:0.66rem; padding:1px 7px;">👑 أدمن</span>' : ''}${acc.is_verified ? ' <span style="display:inline-flex; align-items:center; gap:4px; color:#0ea5e9; font-weight:900; font-size:0.7rem;">' + VERIFIED_SVG + ' موثق</span>' : ''}</b></div>
+                            <div class="kv"><span>واتساب</span><b dir="ltr">${escapeHtml(phone || '—')}</b></div>
+                            <div class="kv"><span>الإيميل</span><b dir="ltr" style="font-size:.78rem;">${escapeHtml(acc.email || '—')}</b></div>
+                            <div class="kv"><span>المدينة</span><b>${escapeHtml(acc.city || '—')}</b></div>
+                            <div class="kv"><span>تاريخ التسجيل</span><b>${escapeHtml(joined)}</b></div>
+                        </div></div>
                     </div>
                     <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
                         <span class="status-badge status-working">طلباته: ${acc.orders_count}</span>
@@ -1461,17 +1655,18 @@
                         ${blockedRow ? `<span class="status-badge status-rejected">🚫 محظور</span>` : ''}
                     </div>
                     ${acc.bio ? `<div class="order-details-box" style="margin-top:10px;"><strong>نبذة:</strong> ${escapeHtml(acc.bio)}</div>` : ''}
-                    <div style="display:flex; justify-content:flex-end; gap:6px; border-top:1px solid var(--border); padding-top:12px; margin-top:10px; flex-wrap:wrap;">
+                    <button class="btn-action-main btn-block-full" style="margin-top:10px;" onclick="resetAccountPassword(${jsSafe(acc.id)}, ${jsSafe(acc.name || '')}, ${jsSafe(phone)})"><i class="fa-solid fa-key"></i> إعادة تعيين كلمة المرور (باسورد مؤقت)</button>
+                    <div class="action-grid-2">
                         <button class="btn-card-action btn-wa-a" onclick="waOrder(${jsSafe(phone)}, 'حساب')"><i class="fa-brands fa-whatsapp"></i> واتساب</button>
                         ${waVerifyButton(phone, acc.id)}
                         <button class="btn-card-action" onclick="showAccountOrders(${jsSafe(phone)})"><i class="fa-solid fa-receipt" style="color:var(--accent);"></i> طلباته</button>
                         <button class="btn-card-action" onclick="sendDirectNotificationToAccount(${jsSafe(phone)})"><i class="fa-solid fa-bell"></i> إشعار خاص</button>
                         <button class="btn-card-action" onclick="setVerified(${jsSafe(acc.id)}, ${acc.is_verified ? 'true' : 'false'})"><i class="fa-solid fa-circle-check" style="color:#3b9dff;"></i> ${acc.is_verified ? 'شيل التوثيق' : 'وثّق'}</button>
-                        <button class="btn-card-action" onclick="resetAccountPassword(${jsSafe(acc.id)}, ${jsSafe(acc.name || '')}, ${jsSafe(phone)})"><i class="fa-solid fa-key" style="color:var(--accent);"></i> إعادة تعيين كلمة المرور</button>
+                        
                         ${blockedRow
                             ? `<button class="btn-card-action" onclick="unblockAccount(${jsSafe(phone)})"><i class="fa-solid fa-unlock" style="color:var(--accent-green);"></i> إلغاء الحظر</button>`
                             : `<button class="btn-card-action btn-reject" onclick="blockAccount(${jsSafe(phone)})"><i class="fa-solid fa-ban"></i> حظر</button>`}
-                        <button class="btn-card-action btn-delete" onclick="deleteAccount(${jsSafe(phone)}, ${jsSafe(acc.name || '')}, ${jsSafe(acc.id)})"><i class="fa-solid fa-trash"></i> حذف</button>
+                        <button class="btn-card-action btn-delete btn-span-2" onclick="deleteAccount(${jsSafe(phone)}, ${jsSafe(acc.name || '')}, ${jsSafe(acc.id)})"><i class="fa-solid fa-trash"></i> حذف</button>
                     </div>
                 </div>`;
             }).join('');
@@ -1483,7 +1678,7 @@
             try {
                 const { data } = await _supabase.rpc('admin_recovery_requests');
                 const pending = (data || []).filter(r => r.status === 'pending').length;
-                ['recovery-badge', 'recovery-badge-2'].forEach(function (id) {
+                ['recovery-badge', 'recovery-badge-2', 'recovery-badge-3'].forEach(function (id) {
                     const el = document.getElementById(id);
                     if (!el) return;
                     el.textContent = pending ? String(pending) : '';
@@ -1533,7 +1728,7 @@ async function renderRecoveryRequests() {
                     '<strong>الوقت:</strong> ' + escapeHtml(when) + '<br>' +
                     (r.has_account ? '' : '<span class="status-badge status-rejected" style="font-size:0.68rem;">مفيش حساب بالرقم ده</span>') +
                     '</div>' +
-                    '<div style="display:flex; justify-content:flex-end; gap:6px; border-top:1px solid var(--border); padding-top:12px; margin-top:10px; flex-wrap:wrap;">' + actions + waBtn + '</div>' +
+                    '<div class="action-row">' + actions + waBtn + '</div>' +
                     '</div>';
             }).join('');
         }
@@ -1558,19 +1753,19 @@ async function renderRecoveryRequests() {
             box.innerHTML = rows.map(m => `
                 <div class="account-card">
                     <div class="client-header-flex">
-                        <img src="${escapeHtml(m.photo || 'https://via.placeholder.com/50')}" class="client-avatar" alt="صورة العضو">
-                        <div class="client-info">
-                            <strong>الاسم:</strong> ${escapeHtml(m.name || '')}${m.verified ? ' ' + VERIFIED_SVG : ''}<br>
-                            <strong>الدور:</strong> ${escapeHtml(m.role || '—')}<br>
-                            <strong>واتساب:</strong> <span style="font-family:monospace;">${escapeHtml(m.whatsapp || '—')}</span><br>
-                            <strong>نبذة:</strong> ${escapeHtml(m.bio || '—')}
+                        ${m.photo ? `<img src="${escapeHtml(m.photo)}" class="client-avatar" alt="صورة العضو">` : `<div class="avatar-fallback">${escapeHtml(String(m.name || '؟').trim().charAt(0))}</div>`}
+                        <div class="kv-grid">
+                            <div class="kv" style="grid-column:1/-1;"><span>الاسم</span><b>${escapeHtml(m.name || '')}${m.verified ? ' ' + VERIFIED_SVG : ''}</b></div>
+                            <div class="kv"><span>الدور</span><b>${escapeHtml(m.role || '—')}</b></div>
+                            <div class="kv"><span>واتساب</span><b dir="ltr">${escapeHtml(m.whatsapp || '—')}</b></div>
+                            <div class="kv" style="grid-column:1/-1;"><span>نبذة</span><b>${escapeHtml(m.bio || '—')}</b></div>
                         </div>
                     </div>
                     <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
                         <span class="status-badge ${m.published ? 'status-accepted' : 'status-rejected'}">${m.published ? 'ظاهر على الموقع' : 'مخفي'}</span>
                         <span class="status-badge ${m.verified ? 'status-working' : ''}">${m.verified ? 'موثق' : 'مش موثق'}</span>
                     </div>
-                    <div style="display:flex; justify-content:flex-end; gap:6px; border-top:1px solid var(--border); padding-top:12px; margin-top:10px; flex-wrap:wrap;">
+                    <div class="action-grid-3">
                         <button class="btn-card-action" onclick="setTeamVerified(${jsSafe(m.id)}, ${m.verified ? 'true' : 'false'})"><i class="fa-solid fa-circle-check" style="color:#0ea5e9;"></i> ${m.verified ? 'شيل التوثيق' : 'وثّق'}</button>
                         <button class="btn-card-action" onclick="toggleTeamPublished(${jsSafe(m.id)}, ${m.published ? 'true' : 'false'})"><i class="fa-solid fa-eye" style="color:var(--accent);"></i> ${m.published ? 'اخفيه من الموقع' : 'اظهره على الموقع'}</button>
                         <button class="btn-card-action btn-delete" onclick="deleteTeamMember(${jsSafe(m.id)}, ${jsSafe(m.name || '')})"><i class="fa-solid fa-trash"></i> حذف</button>
@@ -1646,19 +1841,12 @@ async function renderRecoveryRequests() {
 
         async function resetAccountPassword(accId, name, phone) {
             if (!accId) { adminToast('مفيش حساب'); return; }
-            const label = name ? (name + ' (' + phone + ')') : phone;
-            const typed = window.prompt('إعادة تعيين كلمة مرور ' + label + '؟\n\nهيتعمل باسورد مؤقت، وأي جلسة مفتوحة للحساب ده هتتقفل.\n\nللتأكيد اكتب رقم الواتساب بالكامل:', '');
-            if (typed === null) return;
-            const typedDigits = String(typed).replace(/[^0-9]/g, '');
-            const phoneDigits = String(phone || '').replace(/[^0-9]/g, '');
-            if (!phoneDigits || typedDigits !== phoneDigits) {
-                adminToast('❌ مفيش تأكيد مطابق، مفيش أي تغيير.');
-                return;
-            }
-            doResetPassword(accId, label);
+            const who = name ? (name + ' (' + (phone || 'بدون رقم') + ')') : (phone || 'الحساب');
+            if (!confirm('إعادة تعيين كلمة مرور ' + who + '؟\n\nهيتعمل باسورد مؤقت جديد، وأي جلسة مفتوحة للحساب ده هتتقفل فوراً.\nالباسورد القديم مش بنشوفه ومش بنخزنه.')) return;
+            doResetPassword(accId, who, undefined, phone, name);
         }
 
-        async function doResetPassword(accId, label, confirmPhrase) {
+        async function doResetPassword(accId, label, confirmPhrase, phone, name) {
             const payload = { p_user_id: accId };
             if (confirmPhrase) payload.p_confirm = confirmPhrase;
             const { data, error } = await _supabase.rpc('admin_reset_password', payload);
@@ -1668,35 +1856,55 @@ async function renderRecoveryRequests() {
                     const typed = window.prompt('⚠️ ' + label + ' حساب أدمن.\n\nإعادة تعيين باسورد أدمن هتقفل كل جلساته.\nلو متأكد اكتب العبارة بالحرف:\nتأكيد إعادة تعيين أدمن', '');
                     if (typed === null) return;
                     if (typed.trim() !== 'تأكيد إعادة تعيين أدمن') { adminToast('❌ العبارة مش مطابقة، مفيش أي تغيير.'); return; }
-                    return doResetPassword(accId, label, 'تأكيد إعادة تعيين أدمن');
+                    return doResetPassword(accId, label, 'تأكيد إعادة تعيين أدمن', phone, name);
                 }
                 adminToast('❌ تعذر التعيين: ' + msg);
                 return;
             }
-            showTempPassword(data, label);
+            showTempPassword(data, label, phone, name);
         }
 
-        function showTempPassword(pass, label) {
+        function showTempPassword(pass, label, phone, name) {
             const old = document.getElementById('temp-pass-modal');
             if (old) old.remove();
+            const firstName = String(name || '').trim().split(' ')[0] || '';
+            const message = 'أهلاً ' + (firstName ? firstName + '، ' : '') + 'دي كلمة مرور مؤقتة لحسابك على MA Code:'
+                + '\n\u2066' + pass + '\u2069'
+                + '\nادخل بيها من الموقع وغيّرها فوراً من الإعدادات.'
+                + '\nلو مش انت اللي طلبت التغيير، كلّمنا على طول.';
+            const intl = waIntlNumber(phone);
+            const waHref = intl ? ('https://wa.me/' + intl + '?text=' + encodeURIComponent(message)) : '';
             const div = document.createElement('div');
             div.id = 'temp-pass-modal';
-            div.style.cssText = 'position:fixed;inset:0;background:rgba(3,3,5,0.92);z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;';
-            div.innerHTML = '<div style="background:var(--surface);border:2px solid var(--accent);border-radius:18px;padding:22px;max-width:360px;width:100%;text-align:center;">'
-                + '<h3 style="color:var(--accent);font-weight:900;margin-bottom:8px;">🔑 باسورد مؤقت</h3>'
-                + '<p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:12px;">' + escapeHtml(label) + '</p>'
-                + '<div style="font-family:monospace;font-size:1.5rem;font-weight:900;letter-spacing:2px;color:var(--text-main);background:var(--bg-base);border:1.5px solid var(--border);border-radius:12px;padding:12px;margin-bottom:14px;" dir="ltr">' + escapeHtml(pass) + '</div>'
-                + '<p style="color:var(--text-muted);font-size:0.78rem;margin-bottom:14px;">اتكلمه للعميل على التليفون، وأول ما يدخل يخليه يغيّره. الباسورد ده مش محفوظ عندنا في أي مكان.</p>'
-                + '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">'
-                + '<button class="btn-action-main" id="temp-pass-copy"><i class="fa-solid fa-copy"></i> نسخ</button>'
-                + '<button class="btn-card-action" id="temp-pass-close">إغلاق</button>'
+            div.className = 'modal-overlay';
+            div.innerHTML = '<div class="modal-card">'
+                + '<div class="modal-mark"><i class="fa-solid fa-key"></i></div>'
+                + '<h3 class="modal-title">باسورد مؤقت</h3>'
+                + '<p class="modal-sub">' + escapeHtml(label) + '</p>'
+                + '<div class="temp-pass" id="temp-pass-value" dir="ltr">' + escapeHtml(pass) + '</div>'
+                + '<div class="modal-note"><i class="fa-solid fa-triangle-exclamation"></i> الباسورد ده بيتعرض <b>مرة واحدة بس</b>، ومش متخزن في التطبيق ولا في قاعدة البيانات. لو قفلت الرسالة، اعمل إعادة تعيين تانية.</div>'
+                + '<div class="temp-msg" id="temp-pass-message">' + escapeHtml(message) + '</div>'
+                + '<div class="modal-actions">'
+                + '<button class="btn-action-main btn-block-full" id="temp-pass-copy"><i class="fa-solid fa-copy"></i> نسخ الباسورد</button>'
+                + '<button class="btn-card-action btn-block-full" id="temp-msg-copy"><i class="fa-solid fa-comment-dots"></i> نسخ الرسالة كاملة</button>'
+                + (waHref ? '<a class="btn-card-action btn-block-full btn-wa-a" href="' + waHref + '" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> إرسالها على واتساب</a>' : '')
+                + '<button class="btn-card-action btn-block-full btn-ghost" id="temp-pass-close">إغلاق</button>'
                 + '</div></div>';
             document.body.appendChild(div);
-            document.getElementById('temp-pass-copy').onclick = async () => {
-                try { await navigator.clipboard.writeText(pass); adminToast('📋 تم النسخ'); }
-                catch (e) { adminToast('مش قادر أنسخ، اكتبه بإيدك'); }
+            const copy = async (text, okMsg) => {
+                try { await navigator.clipboard.writeText(text); adminToast(okMsg); }
+                catch (e) {
+                    try {
+                        const ta = document.createElement('textarea');
+                        ta.value = text; document.body.appendChild(ta); ta.select();
+                        document.execCommand('copy'); ta.remove(); adminToast(okMsg);
+                    } catch (e2) { adminToast('مش قادر أنسخ، اكتبه بإيدك'); }
+                }
             };
+            document.getElementById('temp-pass-copy').onclick = () => copy(pass, '📋 اتنسخ الباسورد');
+            document.getElementById('temp-msg-copy').onclick = () => copy(message, '📋 اتنسخت الرسالة كاملة');
             document.getElementById('temp-pass-close').onclick = () => div.remove();
+            div.addEventListener('click', (ev) => { if (ev.target === div) div.remove(); });
         }
 
         async function blockAccount(phone) {
@@ -1732,7 +1940,7 @@ async function renderRecoveryRequests() {
         }
 
         function showAccountOrders(phone) {
-            switchTab('orders-view', document.querySelector('.pill-btn'));
+            switchTab('orders-view');
             const input = document.getElementById('order-search-input');
             if (input) input.value = phone || '';
             applyOrdersFilter();
@@ -1746,7 +1954,7 @@ async function renderRecoveryRequests() {
                 : items.map(item => `
                     <div class="portfolio-card">
                         <div style="display:flex; gap:15px; align-items:center; flex-wrap:wrap;">
-                            <img src="${escapeHtml(item.img_url || 'https://via.placeholder.com/100')}" style="width:110px; height:75px; border-radius:10px; object-fit:cover; border:1.5px solid var(--accent);">
+                            <img src="${escapeHtml(item.img_url || '')}" onerror="this.style.visibility='hidden'" style="width:110px; height:75px; border-radius:10px; object-fit:cover; border:1.5px solid var(--accent);">
                             <div style="flex:1;">
                                 <h4 style="color:var(--accent); font-size:1.05rem;">${escapeHtml(item.title)}</h4>
                                 <p style="font-size:0.88rem; color:var(--text-muted);">${escapeHtml(item.description || '')}</p>
@@ -1989,76 +2197,7 @@ async function renderRecoveryRequests() {
             if (isNaN(d)) return '';
             try { return d.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return d.toLocaleString(); }
         }
-                async function renderMyAccount() {
-            const box = document.getElementById("myaccount-email");
-            if (!box) return;
-            try {
-                const { data } = await _supabase.auth.getUser();
-                const u = data && data.user;
-                let txt = (u && u.email) || "—";
-                if (u && u.new_email) txt = (u.email || "—") + " — في انتظار تأكيد: " + u.new_email;
-                box.textContent = txt;
-            } catch (e) { box.textContent = "—"; }
-        }
-
-        function myAccountSay(id, text, color) {
-            const el = document.getElementById(id);
-            if (!el) return;
-            el.textContent = text;
-            el.style.color = color || "var(--text-muted)";
-        }
-
-        async function myAccountReauth(password, msgId) {
-            const { data } = await _supabase.auth.getUser();
-            const u = data && data.user;
-            if (!u || !u.email) { myAccountSay(msgId, "الجلسة مش موجودة، سجّل دخول تاني.", "#ff6b8a"); return false; }
-            const { error } = await _supabase.auth.signInWithPassword({ email: u.email, password: password });
-            if (error) { myAccountSay(msgId, "كلمة السر الحالية غلط.", "#ff6b8a"); return false; }
-            return true;
-        }
-
-        async function changeMyPassword() {
-            const cur = document.getElementById("pw-current").value || "";
-            const n1 = document.getElementById("pw-new").value || "";
-            const n2 = document.getElementById("pw-new2").value || "";
-            if (!cur) return myAccountSay("pw-msg", "اكتب كلمة السر الحالية الأول.", "#ff6b8a");
-            if (n1.length < 8) return myAccountSay("pw-msg", "كلمة السر الجديدة لازم ٨ حروف على الأقل.", "#ff6b8a");
-            if (n1 !== n2) return myAccountSay("pw-msg", "كلمة السر الجديدة وتأكيدها مش زي بعض.", "#ff6b8a");
-            if (n1 === cur) return myAccountSay("pw-msg", "كلمة السر الجديدة لازم تكون مختلفة عن الحالية.", "#ff6b8a");
-            if (!confirm("تغيير كلمة السر بتاعتك دلوقتي؟")) return;
-            myAccountSay("pw-msg", "بنتأكد من كلمة السر الحالية...");
-            if (!(await myAccountReauth(cur, "pw-msg"))) return;
-            const { error } = await _supabase.auth.updateUser({ password: n1 });
-            if (error) { myAccountSay("pw-msg", "مش قادر أغيّر كلمة السر: " + error.message, "#ff6b8a"); return; }
-            document.getElementById("pw-current").value = "";
-            document.getElementById("pw-new").value = "";
-            document.getElementById("pw-new2").value = "";
-            myAccountSay("pw-msg", "✅ اتغيرت. استخدم كلمة السر الجديدة في الدخول من دلوقتي. أي جهاز تاني داخل بحسابك هيفضل داخل لحد ما يخرج منه.", "#4ade80");
-            adminToast("✅ كلمة السر اتغيرت");
-        }
-
-        async function changeMyEmail() {
-            const cur = document.getElementById("em-current").value || "";
-            const next = String(document.getElementById("em-new").value || "").replace(/\s/g, "").toLowerCase();
-            if (!cur) return myAccountSay("em-msg", "اكتب كلمة السر الحالية الأول.", "#ff6b8a");
-            if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(next)) return myAccountSay("em-msg", "اكتب إيميل صحيح.", "#ff6b8a");
-            if (!confirm("تغيير إيميل الدخول لـ " + next + "؟ من بعدها الدخول هيكون بالإيميل الجديد.")) return;
-            myAccountSay("em-msg", "بنتأكد من كلمة السر الحالية...");
-            if (!(await myAccountReauth(cur, "em-msg"))) return;
-            const { data, error } = await _supabase.auth.updateUser({ email: next });
-            if (error) { myAccountSay("em-msg", "مش قادر أغيّر الإيميل: " + error.message, "#ff6b8a"); return; }
-            const u = data && data.user;
-            if (u && u.new_email) {
-                myAccountSay("em-msg", "اتبعت تأكيد على " + u.new_email + ". لحد ما تتأكد، الدخول لسه بالإيميل القديم (" + (u.email || "") + ").", "#fbbf24");
-            } else {
-                myAccountSay("em-msg", "✅ إيميل الدخول بقى " + ((u && u.email) || next) + ". من دلوقتي الدخول بيه.", "#4ade80");
-                adminToast("✅ إيميل الدخول اتغير");
-            }
-            document.getElementById("em-current").value = "";
-            document.getElementById("em-new").value = "";
-            await renderMyAccount();
-        }
-async function renderDeletedAccounts() {
+        async function renderDeletedAccounts() {
             const box = document.getElementById('deleted-list-box');
             if (!box) return;
             box.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">جارٍ تحميل الحسابات المحذوفة...</p>';
@@ -2182,22 +2321,6 @@ async function renderDeletedAccounts() {
             }
         }
 
-        const canvas = document.getElementById('binary-canvas');
-        const ctx = canvas.getContext('2d');
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-        const drops = Array(Math.floor(canvas.width / 14)).fill(1);
-        setInterval(() => {
-            ctx.fillStyle = 'rgba(3, 3, 5, 0.05)';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = '#d4af37';
-            ctx.font = '14px monospace';
-            for (let i = 0; i < drops.length; i++) {
-                ctx.fillText(Math.random() > 0.5 ? '1' : '0', i * 14, drops[i] * 14);
-                if (drops[i] * 14 > canvas.height && Math.random() > 0.975) drops[i] = 0;
-                drops[i]++;
-            }
-        }, 33);
 
         const drawerMenu = document.getElementById('drawer-menu');
         const drawerOverlay = document.getElementById('drawer-overlay');
@@ -2212,12 +2335,90 @@ async function renderDeletedAccounts() {
             if (v.id === 'accounts-view') renderAddedAccounts();
         }, 45000);
 
+
+        /* ===== حساب الإدارة: كلمة المرور وإيميل الدخول ===== */
+        function cleanEmail(v) {
+            return String(v || '').replace(/[\s\u200b-\u200f\u202a-\u202e\u2060\ufeff]/g, '').toLowerCase();
+        }
+        function togglePw(id, btn) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const show = el.type === 'password';
+            el.type = show ? 'text' : 'password';
+            if (btn) btn.innerHTML = show ? '<i class="fa-solid fa-eye-slash"></i>' : '<i class="fa-solid fa-eye"></i>';
+        }
+        async function loadAdminAccountInfo() {
+            try {
+                const sess = (await _supabase.auth.getSession()).data.session;
+                const mail = (sess && sess.user && sess.user.email) || '';
+                const line = document.getElementById('admin-session-line');
+                if (line) line.innerHTML = '<i class="fa-solid fa-circle-check" style="color:var(--accent-green);"></i> انت داخل بحساب: <code>' + escapeHtml(mail || '—') + '</code>';
+                const cur = document.getElementById('admin-email-current');
+                if (cur) cur.value = mail;
+                const drawerAcc = document.getElementById('drawer-account');
+                if (drawerAcc) drawerAcc.textContent = mail || '—';
+            } catch (e) {}
+        }
+        async function verifyCurrentPassword(password) {
+            const sess = (await _supabase.auth.getSession()).data.session;
+            const mail = sess && sess.user && sess.user.email;
+            if (!mail) return { ok: false, msg: 'الجلسة انتهت، سجّل دخول تاني' };
+            const { error } = await _supabase.auth.signInWithPassword({ email: mail, password: password });
+            if (error) return { ok: false, msg: 'كلمة المرور الحالية غلط' };
+            return { ok: true };
+        }
+        async function changeAdminPassword() {
+            const cur = document.getElementById('pw-current').value;
+            const neu = document.getElementById('pw-new').value;
+            const conf = document.getElementById('pw-confirm').value;
+            if (!cur || !neu || !conf) { adminToast('كمّل الخانات التلاتة الأول'); return; }
+            if (neu.length < 6) { adminToast('كلمة المرور الجديدة 6 حروف أو أرقام على الأقل'); return; }
+            if (neu !== conf) { adminToast('تأكيد كلمة المرور مش مطابق'); return; }
+            if (neu === cur) { adminToast('الجديدة زي القديمة، اختار واحدة تانية'); return; }
+            adminToast('⏳ بنتأكد من كلمة المرور الحالية...');
+            const check = await verifyCurrentPassword(cur);
+            if (!check.ok) { adminToast('❌ ' + check.msg); return; }
+            const { error } = await _supabase.auth.updateUser({ password: neu });
+            if (error) { adminToast('❌ ' + (error.message || 'مش قادر أغيّر كلمة المرور')); return; }
+            document.getElementById('pw-current').value = '';
+            document.getElementById('pw-new').value = '';
+            document.getElementById('pw-confirm').value = '';
+            adminToast('✅ اتغيرت كلمة المرور. استخدمها من المرة الجاية.');
+            try { logAdminAction('admin_password_changed', null, null, { source: 'app_settings' }); } catch (e) {}
+        }
+        async function changeAdminEmail() {
+            const neu = cleanEmail(document.getElementById('admin-email-new').value);
+            const pw = document.getElementById('email-pw').value;
+            if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(neu)) { adminToast('اكتب إيميل صحيح'); return; }
+            const sess = (await _supabase.auth.getSession()).data.session;
+            const old = sess && sess.user ? (sess.user.email || '') : '';
+            if (neu === cleanEmail(old)) { adminToast('ده نفس الإيميل الحالي'); return; }
+            if (!pw) { adminToast('اكتب كلمة المرور للتأكيد'); return; }
+            adminToast('⏳ بنتأكد من كلمة المرور...');
+            const check = await verifyCurrentPassword(pw);
+            if (!check.ok) { adminToast('❌ ' + check.msg); return; }
+            const { data, error } = await _supabase.auth.updateUser({ email: neu });
+            if (error) { adminToast('❌ ' + (error.message || 'مش قادر أغيّر الإيميل')); return; }
+            const pending = !!(data && data.user && data.user.new_email);
+            const uid = sess && sess.user ? sess.user.id : null;
+            if (uid) {
+                try { await _supabase.from('admins').update({ email: neu }).eq('user_id', uid); } catch (e) {}
+            }
+            document.getElementById('email-pw').value = '';
+            document.getElementById('admin-email-new').value = '';
+            adminToast(pending
+                ? '📧 بعتنالك لينك تأكيد على الإيميل الجديد — افتحه وبعدها الدخول يبقى بيه'
+                : '✅ اتغير إيميل الدخول. استخدم الإيميل الجديد من المرة الجاية.');
+            loadAdminAccountInfo();
+            try { logAdminAction('admin_email_change_requested', null, null, { new_email: neu }); } catch (e) {}
+        }
+
         function closeDrawer() { drawerMenu.classList.remove('active'); drawerOverlay.classList.remove('active'); }
     </script>
 
 <script>
 /* إشعارات الموبايل (Web Push) — النسخة النهائية: إذن المتصفح الأصلي أول حاجة، وخطوات إعادة الضبط لو الإذن مقفول */
-(function () {
+if (!window.__MA_APP__) (function () {
   var CFG = {
     audience: "admin",
     settingsSelector: "#settings-view",
@@ -2536,211 +2737,6 @@ async function renderDeletedAccounts() {
   setInterval(refresh, 25000);
 })();
 
-</script>
-
-<!-- ===== MA Code panel design v2 (appended overrides) ===== -->
-<style id="ma-v2-style">
-:root{
-  --bg-base:#0b0d12; --surface:#12151d; --surface-hover:#181c26;
-  --primary:#d4af37; --primary-glow:rgba(212,175,55,.35);
-  --accent:#e9c46a; --accent-glow:rgba(233,196,106,.28);
-  --text-main:#f2f4f8; --text-muted:#8b93a7;
-  --border:rgba(255,255,255,.07);
-  --accent-green:#1f9d55; --bright-red:#c0293f;
-}
-body{background:#0b0d12;}
-.ma-head{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#11141b;border-bottom:1px solid var(--border);}
-.ma-head-logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(160deg,#e9c46a,#c9a227);display:flex;align-items:center;justify-content:center;color:#1b1200;font-size:20px;}
-.ma-head-t{flex:1;text-align:right;}
-.ma-head-t b{display:block;font-size:1rem;font-weight:900;}
-.ma-head-t span{font-size:.7rem;color:var(--text-muted);}
-.ma-card{background:#12151d;border:1px solid var(--border);border-radius:18px;padding:14px;margin-bottom:14px;}
-.ma-card-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
-.ma-avatar{width:46px;height:46px;border-radius:14px;background:linear-gradient(160deg,#e9c46a,#c9a227);color:#1b1200;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:1.1rem;object-fit:cover;}
-.ma-name{flex:1;text-align:right;font-weight:900;font-size:.98rem;line-height:1.7;}
-.ma-badge{display:inline-flex;align-items:center;gap:4px;font-size:.68rem;font-weight:900;padding:2px 8px;border-radius:999px;margin-inline-start:6px;}
-.ma-badge.ok{color:#38bdf8;}
-.ma-badge.adm{background:rgba(233,196,106,.16);color:var(--accent);}
-.ma-badge.warn{background:rgba(192,41,63,.18);color:#ff8095;}
-.ma-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
-.ma-field{background:#0e1118;border:1px solid var(--border);border-radius:12px;padding:8px 10px;}
-.ma-field .lbl{display:block;font-size:.66rem;color:var(--text-muted);margin-bottom:3px;}
-.ma-field .val{display:block;font-size:.82rem;font-weight:800;word-break:break-word;}
-.ma-orders{display:inline-block;background:rgba(233,196,106,.12);border:1px solid rgba(233,196,106,.35);color:var(--accent);font-weight:900;font-size:.72rem;padding:4px 12px;border-radius:999px;margin-bottom:10px;}
-.ma-note{background:#0e1118;border:1px solid var(--border);border-radius:12px;padding:8px 10px;font-size:.78rem;color:#c7cddb;margin-bottom:10px;}
-.ma-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;border-radius:12px;border:1px solid var(--border);background:#171b24;color:var(--text-main);font-weight:800;font-size:.8rem;padding:0 12px;cursor:pointer;font-family:inherit;}
-.ma-btn.gold{background:linear-gradient(160deg,#e9c46a,#c9a227);color:#1b1200;border:0;}
-.ma-btn.green{background:rgba(31,157,85,.16);border-color:#1f9d55;color:#4ade80;}
-.ma-btn.dark{background:#171b24;}
-.ma-btn.red{background:rgba(192,41,63,.18);border-color:#c0293f;color:#ff8095;}
-.ma-btn.full{width:100%;}
-.ma-btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
-.ma-btn-grid .full{grid-column:1 / -1;}
-.ma-hint{background:rgba(233,196,106,.07);border:1px solid rgba(233,196,106,.3);border-radius:14px;padding:10px 12px;font-size:.78rem;line-height:1.9;color:#d9d2bd;margin-bottom:12px;}
-.ma-bottom-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#11141b;border-top:1px solid var(--border);z-index:900;padding:6px 0 max(6px,env(safe-area-inset-bottom));}
-.ma-bottom-nav button{flex:1;background:transparent;border:0;color:var(--text-muted);font-family:inherit;font-size:.68rem;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;cursor:pointer;}
-.ma-bottom-nav button i{font-size:1rem;}
-.ma-bottom-nav button.on{color:var(--accent);}
-.ma-group-title{font-size:.7rem;font-weight:900;color:var(--accent);opacity:.85;margin:14px 6px 6px;}
-.drawer-nav-item{border-radius:12px;background:#141821;border:1px solid var(--border);margin-bottom:8px;padding:12px;display:flex;align-items:center;gap:10px;font-weight:800;}
-.drawer-nav-item i{color:var(--accent);}
-.pill-btn{background:#141821;border:1px solid var(--border);border-radius:999px;padding:8px 14px;font-weight:800;color:var(--text-main);}
-.pill-btn.active{background:linear-gradient(160deg,#e9c46a,#c9a227);color:#1b1200;border:0;}
-.btn-action-main{background:linear-gradient(160deg,#e9c46a,#c9a227);color:#1b1200;border:0;border-radius:12px;font-weight:900;}
-.btn-card-action{border-radius:10px;background:#171b24;border:1px solid var(--border);color:var(--text-main);font-weight:800;}
-.status-badge{border-radius:999px;}
-@media (max-width:760px){ body{padding-bottom:70px;} }
-</style>
-<script>
-(function () {
-  function ready(fn){ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
-
-  var GROUPS = [
-    { t: 'المتابعة اليومية', items: [ ['orders-view','fa-receipt','الطلبات والفويسات'], ['notifications-view','fa-bell','الإشعارات'], ['recovery-view','fa-key','طلبات الاسترجاع'] ] },
-    { t: 'العملاء', items: [ ['accounts-view','fa-users','حسابات العملاء'], ['deleted-view','fa-rotate-left','الحسابات المحذوفة'], ['blocked-view','fa-ban','البلوك'], ['age-verify-view','fa-id-card','التأكد من العمر'] ] },
-    { t: 'المحتوى والموقع', items: [ ['team-view','fa-users-rectangle','الفريق'], ['portfolio-view','fa-briefcase','أعمالنا'], ['about-video-view','fa-video','فيديو من نحن'], ['services-view','fa-list-check','الخدمات'], ['reviews-view','fa-star','التقييمات'] ] },
-    { t: 'النظام', items: [ ['analytics-view','fa-chart-line','التحليلات'], ['settings-view','fa-gear','الإعدادات والنسخ'] ] }
-  ];
-
-  function buildDrawer() {
-    var ul = document.querySelector('.drawer-nav-list');
-    if (!ul) return;
-    var html = '';
-    GROUPS.forEach(function (g) {
-      html += '<div class="ma-group-title">' + g.t + '</div>';
-      g.items.forEach(function (it) {
-        html += '<li class="drawer-nav-item" onclick="switchTab(\'' + it[0] + '\'); closeDrawer();"><i class="fa-solid ' + it[1] + '"></i> ' + it[2] + '</li>';
-      });
-    });
-    ul.innerHTML = html;
-  }
-
-  function buildBottomNav() {
-    if (document.querySelector('.ma-bottom-nav')) return;
-    var nav = document.createElement('div');
-    nav.className = 'ma-bottom-nav';
-    var items = [ ['orders-view','fa-receipt','الطلبات'], ['accounts-view','fa-users','العملاء'], ['portfolio-view','fa-images','المحتوى'], ['analytics-view','fa-chart-line','التحليلات'], ['settings-view','fa-gear','الإعدادات'] ];
-    nav.innerHTML = items.map(function (it) {
-      return '<button data-view="' + it[0] + '" onclick="switchTab(\'' + it[0] + '\');"><i class="fa-solid ' + it[1] + '"></i><span>' + it[2] + '</span></button>';
-    }).join('');
-    document.body.appendChild(nav);
-    document.addEventListener('click', function (e) {
-      var b = e.target.closest ? e.target.closest('.ma-bottom-nav button') : null;
-      if (!b) return;
-      Array.prototype.forEach.call(document.querySelectorAll('.ma-bottom-nav button'), function (x) { x.classList.remove('on'); });
-      b.classList.add('on');
-    });
-  }
-
-  function mergeAccountInto() {
-    /* نقل قسم «حسابي» جوه الإعدادات، وإخفاء التبويب المنفصل */
-    var acc = document.getElementById('myaccount-view');
-    var set = document.getElementById('settings-view');
-    if (!acc || !set || acc.getAttribute('data-moved') === '1') return;
-    while (acc.firstChild) set.appendChild(acc.firstChild);
-    acc.remove();
-    var pill = document.querySelector('.pill-btn[onclick*="myaccount-view"]');
-    if (pill) pill.remove();
-    Array.prototype.forEach.call(document.querySelectorAll('.drawer-nav-item[onclick*="myaccount-view"]'), function (x) { x.remove(); });
-    var sw = null;
-    Array.prototype.forEach.call(document.querySelectorAll('script'), function () {});
-  }
-
-  function headRestyle() {
-    var h = document.querySelector('.main-header') || document.querySelector('header');
-    if (h) h.classList.add('ma-head');
-  }
-
-  ready(function () { buildDrawer(); buildBottomNav(); mergeAccountInto(); headRestyle(); });
-})();
-
-/* ===== card + dialog overrides ===== */
-function maCardHtml(acc, blockedRow) {
-  var joined = acc.created_at ? new Date(acc.created_at).toLocaleString('ar-EG') : '—';
-  var phone = acc.whatsapp || '';
-  var initial = String(acc.name || '؟').trim().charAt(0) || '؟';
-  var avatar = acc.photo_signed || (/^(https?:\/\/|data:)/i.test(String(acc.avatar_url || '')) ? acc.avatar_url : '');
-  var av = avatar ? '<img class="ma-avatar" src="' + escapeHtml(avatar) + '" alt="">' : '<div class="ma-avatar">' + escapeHtml(initial) + '</div>';
-  var badges = '';
-  if (acc.is_admin) badges += '<span class="ma-badge adm">👑 أدمن</span>';
-  if (acc.is_verified) badges += '<span class="ma-badge ok">' + VERIFIED_SVG + ' موثق</span>';
-  if (blockedRow) badges += '<span class="ma-badge warn">🚫 محظور</span>';
-  return '<div class="ma-card">'
-    + '<div class="ma-card-head">' + av + '<div class="ma-name">' + escapeHtml(acc.name || 'بدون اسم') + badges + '</div></div>'
-    + '<div class="ma-grid">'
-    +   '<div class="ma-field"><span class="lbl">واتساب</span><span class="val" dir="ltr">' + escapeHtml(phone || '—') + '</span></div>'
-    +   '<div class="ma-field"><span class="lbl">الإيميل</span><span class="val" dir="ltr">' + escapeHtml(acc.email || '—') + '</span></div>'
-    +   '<div class="ma-field"><span class="lbl">المدينة</span><span class="val">' + escapeHtml(acc.city || '—') + '</span></div>'
-    +   '<div class="ma-field"><span class="lbl">تاريخ التسجيل</span><span class="val">' + escapeHtml(joined) + '</span></div>'
-    + '</div>'
-    + '<div class="ma-orders">طلباته: ' + Number(acc.orders_count || 0) + '</div>'
-    + (acc.bio ? '<div class="ma-note"><strong>نبذة:</strong> ' + escapeHtml(acc.bio) + '</div>' : '')
-    + '<button class="ma-btn gold full" onclick="resetAccountPassword(' + jsSafe(acc.id) + ', ' + jsSafe(acc.name || '') + ', ' + jsSafe(phone) + ')"><i class="fa-solid fa-key"></i> تعيين كلمة مرور مؤقتة</button>'
-    + '<div class="ma-btn-grid">'
-    +   '<button class="ma-btn green" onclick="waOrder(' + jsSafe(phone) + ', \'حساب\')"><i class="fa-brands fa-whatsapp"></i> واتساب</button>'
-    +   '<span>' + waVerifyButton(phone, acc.id) + '</span>'
-    +   '<button class="ma-btn dark" onclick="showAccountOrders(' + jsSafe(phone) + ')"><i class="fa-solid fa-receipt"></i> طلباته</button>'
-    +   '<button class="ma-btn dark" onclick="sendDirectNotificationToAccount(' + jsSafe(phone) + ')"><i class="fa-solid fa-bell"></i> إشعار خاص</button>'
-    +   '<button class="ma-btn dark" onclick="setVerified(' + jsSafe(acc.id) + ', ' + (acc.is_verified ? 'true' : 'false') + ')"><i class="fa-solid fa-circle-check"></i> ' + (acc.is_verified ? 'شيل التوثيق' : 'وثّق') + '</button>'
-    +   (blockedRow
-        ? '<button class="ma-btn dark" onclick="unblockAccount(' + jsSafe(phone) + ')"><i class="fa-solid fa-unlock"></i> إلغاء الحظر</button>'
-        : '<button class="ma-btn red" onclick="blockAccount(' + jsSafe(phone) + ')"><i class="fa-solid fa-ban"></i> حظر</button>')
-    +   '<button class="ma-btn red full" onclick="deleteAccount(' + jsSafe(phone) + ', ' + jsSafe(acc.name || '') + ', ' + jsSafe(acc.id) + ')"><i class="fa-solid fa-trash"></i> حذف</button>'
-    + '</div></div>';
-}
-
-applyAccountsFilter = function () {
-  var container = document.getElementById('accounts-container');
-  if (!container) return;
-  var q = (document.getElementById('account-search-input') ? document.getElementById('account-search-input').value : '').trim().toLowerCase();
-  var rows = accountsCache.slice();
-  if (q) rows = rows.filter(function (a) { return [a.name, a.whatsapp, a.city, a.email].some(function (v) { return String(v || '').toLowerCase().indexOf(q) > -1; }); });
-  var counter = document.getElementById('accounts-count');
-  if (counter) counter.textContent = '(' + rows.length + ' من ' + accountsCache.length + ')';
-  if (!rows.length) {
-    container.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:30px;">' + (accountsCache.length ? 'مفيش حساب مطابق للبحث' : 'لسه مفيش حسابات عملاء. أول ما حد يعمل حساب على الموقع هيظهر هنا لوحده.') + '</div>';
-    return;
-  }
-  container.innerHTML = rows.map(function (acc) {
-    var d = phoneDigits(acc.whatsapp);
-    var blockedRow = d ? blockedCache.find(function (b) { return phoneDigits(b.phone) === d; }) : null;
-    return maCardHtml(acc, blockedRow);
-  }).join('');
-};
-
-showTempPassword = function (pass, label) {
-  var old = document.getElementById('temp-pass-modal');
-  if (old) old.remove();
-  var msg = 'أهلاً ' + (label || '') + '، دي كلمة مرور مؤقتة لحسابك على MA Code:\n' + pass + '\nادخل بيها من الموقع وغيّرها فوراً من الإعدادات.\nلو مش انت اللي طلبت التغيير، كلّمنا على طول.';
-  var digits = String(label || '').replace(/[^0-9]/g, '');
-  var intl = digits.length === 11 && digits.charAt(0) === '0' ? '20' + digits.slice(1) : digits;
-  var wa = intl ? ('https://wa.me/' + intl + '?text=' + encodeURIComponent(msg)) : '';
-  var div = document.createElement('div');
-  div.id = 'temp-pass-modal';
-  div.style.cssText = 'position:fixed;inset:0;background:rgba(5,6,9,.92);z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;';
-  div.innerHTML = '<div style="background:#12151d;border:1px solid rgba(233,196,106,.35);border-radius:20px;padding:18px;max-width:400px;width:100%;text-align:center;">'
-    + '<div style="width:56px;height:56px;margin:0 auto 10px;border-radius:16px;background:linear-gradient(160deg,#e9c46a,#c9a227);display:flex;align-items:center;justify-content:center;color:#1b1200;font-size:22px;"><i class="fa-solid fa-key"></i></div>'
-    + '<h3 style="font-weight:900;margin-bottom:4px;">باسورد مؤقت</h3>'
-    + '<p style="color:var(--text-muted);font-size:.8rem;margin-bottom:12px;">' + escapeHtml(label || '') + '</p>'
-    + '<div style="font-family:monospace;font-size:1.6rem;font-weight:900;letter-spacing:3px;color:var(--accent);background:#0e1118;border:1px dashed rgba(233,196,106,.45);border-radius:14px;padding:14px;margin-bottom:12px;" dir="ltr">' + escapeHtml(pass) + '</div>'
-    + '<div class="ma-hint" style="text-align:right;">⚠️ الباسورد ده بيتعرض <b>مرة واحدة بس</b>، ومش متخزن في التطبيق ولا في قاعدة البيانات. لو قفلت الرسالة، اعمل إعادة تعيين تانية.</div>'
-    + '<div style="background:#0e1118;border:1px solid var(--border);border-radius:14px;padding:10px;font-size:.8rem;line-height:1.9;text-align:right;margin-bottom:12px;white-space:pre-wrap;">' + escapeHtml(msg) + '</div>'
-    + '<button class="ma-btn gold full" id="tp-copy-pass"><i class="fa-solid fa-copy"></i> نسخ الباسورد</button>'
-    + '<div style="height:8px"></div>'
-    + '<button class="ma-btn dark full" id="tp-copy-msg"><i class="fa-solid fa-comment"></i> نسخ الرسالة كاملة</button>'
-    + '<div style="height:8px"></div>'
-    + (wa ? '<a class="ma-btn green full" href="' + wa + '" target="_blank" rel="noopener" style="text-decoration:none;"><i class="fa-brands fa-whatsapp"></i> إرسالها على واتساب</a><div style="height:8px"></div>' : '')
-    + '<button class="ma-btn dark full" id="tp-close">إغلاق</button>'
-    + '</div>';
-  document.body.appendChild(div);
-  document.getElementById('tp-copy-pass').onclick = async function () {
-    try { await navigator.clipboard.writeText(pass); adminToast('📋 تم نسخ الباسورد'); } catch (e) { adminToast('مش قادر أنسخ'); }
-  };
-  document.getElementById('tp-copy-msg').onclick = async function () {
-    try { await navigator.clipboard.writeText(msg); adminToast('📋 تم نسخ الرسالة'); } catch (e) { adminToast('مش قادر أنسخ'); }
-  };
-  document.getElementById('tp-close').onclick = function () { div.remove(); };
-};
 </script>
 
 </body>
