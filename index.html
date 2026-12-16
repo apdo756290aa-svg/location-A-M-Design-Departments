@@ -265,6 +265,7 @@
             <button class="pill-btn" onclick="switchTab('age-verify-view', this)"><i class="fa-solid fa-id-card"></i> التأكد من العمر</button>
             <button class="pill-btn" onclick="switchTab('services-view', this)"><i class="fa-solid fa-list-check"></i> الخدمات</button>
             <button class="pill-btn" onclick="switchTab('analytics-view', this)"><i class="fa-solid fa-chart-line"></i> التحليلات</button>
+            <button class="pill-btn" onclick="switchTab('myaccount-view', this)"><i class="fa-solid fa-user-shield"></i> حسابي</button>
             <button class="pill-btn" onclick="switchTab('settings-view', this)"><i class="fa-solid fa-gear"></i> الإعدادات والنسخ</button>
         </div>
 
@@ -496,6 +497,30 @@
         </div>
     </div>
 
+        <div id="myaccount-view" class="tab-view">
+            <div class="section-bar"><div class="section-title"><i class="fa-solid fa-user-shield"></i> حسابي — كلمة السر وإيميل الدخول</div></div>
+            <div class="info-card">
+                <div style="font-size:.88rem; color:var(--text-muted); margin-bottom:6px;">إيميل الدخول المسجّل دلوقتي:</div>
+                <div id="myaccount-email" style="font-family:monospace; direction:ltr; color:var(--accent); font-weight:800;">—</div>
+                <div style="font-size:.78rem; color:var(--text-muted); margin-top:8px; line-height:1.8;">التغييرات هنا بتخص حسابك انت بس. مفيش حد يقدر يغيّر كلمة سر أو إيميل أدمن تاني من هنا.</div>
+            </div>
+            <div class="info-card">
+                <h3 style="color:var(--accent); margin-bottom:10px;"><i class="fa-solid fa-key"></i> تغيير كلمة السر</h3>
+                <div class="form-group"><label>كلمة السر الحالية:</label><input type="password" id="pw-current" autocomplete="current-password" dir="ltr"></div>
+                <div class="form-group"><label>كلمة السر الجديدة (٨ حروف على الأقل):</label><input type="password" id="pw-new" autocomplete="new-password" dir="ltr"></div>
+                <div class="form-group"><label>اكتب الجديدة تاني:</label><input type="password" id="pw-new2" autocomplete="new-password" dir="ltr"></div>
+                <button class="btn-action-main" style="width:100%; justify-content:center;" onclick="changeMyPassword()"><i class="fa-solid fa-floppy-disk"></i> احفظ كلمة السر الجديدة</button>
+                <div id="pw-msg" style="margin-top:12px; font-size:.88rem; line-height:1.9;"></div>
+            </div>
+            <div class="info-card">
+                <h3 style="color:var(--accent); margin-bottom:10px;"><i class="fa-solid fa-envelope"></i> تغيير إيميل الدخول</h3>
+                <div class="form-group"><label>كلمة السر الحالية:</label><input type="password" id="em-current" autocomplete="current-password" dir="ltr"></div>
+                <div class="form-group"><label>الإيميل الجديد:</label><input type="email" id="em-new" autocomplete="email" dir="ltr" placeholder="name@example.com"></div>
+                <button class="btn-action-main" style="width:100%; justify-content:center;" onclick="changeMyEmail()"><i class="fa-solid fa-envelope-circle-check"></i> غيّر إيميل الدخول</button>
+                <div id="em-msg" style="margin-top:12px; font-size:.88rem; line-height:1.9;"></div>
+                <div style="font-size:.78rem; color:var(--text-muted); margin-top:10px; line-height:1.8;">بعد التغيير الدخول هيكون بالإيميل الجديد. صلاحياتك كأدمن وطلبات الموقع مش بيتأثروا.</div>
+            </div>
+        </div>
     <!-- Slide Drawer -->
     <div class="drawer-overlay" id="drawer-overlay"></div>
     <div class="drawer-menu" id="drawer-menu">
@@ -517,6 +542,7 @@
             <li class="drawer-nav-item" onclick="switchTab('age-verify-view'); closeDrawer();"><i class="fa-solid fa-id-card"></i> التأكد من العمر</li>
             <li class="drawer-nav-item" onclick="switchTab('services-view'); closeDrawer();"><i class="fa-solid fa-list-check"></i> الخدمات</li>
             <li class="drawer-nav-item" onclick="switchTab('analytics-view'); closeDrawer();"><i class="fa-solid fa-chart-line"></i> التحليلات</li>
+            <li class="drawer-nav-item" onclick="switchTab('myaccount-view'); closeDrawer();"><i class="fa-solid fa-user-shield"></i> حسابي</li>
             <li class="drawer-nav-item" onclick="switchTab('settings-view'); closeDrawer();"><i class="fa-solid fa-gear"></i> الإعدادات والنسخ</li>
         </ul>
     </div>
@@ -910,6 +936,7 @@
             if (viewId === 'reviews-view') renderAdminReviews();
             if (viewId === 'blocked-view') renderBlockedUsers();
             if (viewId === 'deleted-view') renderDeletedAccounts();
+            if (viewId === 'myaccount-view') renderMyAccount();
             if (viewId === 'services-view') renderServices();
             if (viewId === 'analytics-view') renderAnalytics();
         }
@@ -1962,7 +1989,76 @@ async function renderRecoveryRequests() {
             if (isNaN(d)) return '';
             try { return d.toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return d.toLocaleString(); }
         }
-        async function renderDeletedAccounts() {
+                async function renderMyAccount() {
+            const box = document.getElementById("myaccount-email");
+            if (!box) return;
+            try {
+                const { data } = await _supabase.auth.getUser();
+                const u = data && data.user;
+                let txt = (u && u.email) || "—";
+                if (u && u.new_email) txt = (u.email || "—") + " — في انتظار تأكيد: " + u.new_email;
+                box.textContent = txt;
+            } catch (e) { box.textContent = "—"; }
+        }
+
+        function myAccountSay(id, text, color) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = text;
+            el.style.color = color || "var(--text-muted)";
+        }
+
+        async function myAccountReauth(password, msgId) {
+            const { data } = await _supabase.auth.getUser();
+            const u = data && data.user;
+            if (!u || !u.email) { myAccountSay(msgId, "الجلسة مش موجودة، سجّل دخول تاني.", "#ff6b8a"); return false; }
+            const { error } = await _supabase.auth.signInWithPassword({ email: u.email, password: password });
+            if (error) { myAccountSay(msgId, "كلمة السر الحالية غلط.", "#ff6b8a"); return false; }
+            return true;
+        }
+
+        async function changeMyPassword() {
+            const cur = document.getElementById("pw-current").value || "";
+            const n1 = document.getElementById("pw-new").value || "";
+            const n2 = document.getElementById("pw-new2").value || "";
+            if (!cur) return myAccountSay("pw-msg", "اكتب كلمة السر الحالية الأول.", "#ff6b8a");
+            if (n1.length < 8) return myAccountSay("pw-msg", "كلمة السر الجديدة لازم ٨ حروف على الأقل.", "#ff6b8a");
+            if (n1 !== n2) return myAccountSay("pw-msg", "كلمة السر الجديدة وتأكيدها مش زي بعض.", "#ff6b8a");
+            if (n1 === cur) return myAccountSay("pw-msg", "كلمة السر الجديدة لازم تكون مختلفة عن الحالية.", "#ff6b8a");
+            if (!confirm("تغيير كلمة السر بتاعتك دلوقتي؟")) return;
+            myAccountSay("pw-msg", "بنتأكد من كلمة السر الحالية...");
+            if (!(await myAccountReauth(cur, "pw-msg"))) return;
+            const { error } = await _supabase.auth.updateUser({ password: n1 });
+            if (error) { myAccountSay("pw-msg", "مش قادر أغيّر كلمة السر: " + error.message, "#ff6b8a"); return; }
+            document.getElementById("pw-current").value = "";
+            document.getElementById("pw-new").value = "";
+            document.getElementById("pw-new2").value = "";
+            myAccountSay("pw-msg", "✅ اتغيرت. استخدم كلمة السر الجديدة في الدخول من دلوقتي. أي جهاز تاني داخل بحسابك هيفضل داخل لحد ما يخرج منه.", "#4ade80");
+            adminToast("✅ كلمة السر اتغيرت");
+        }
+
+        async function changeMyEmail() {
+            const cur = document.getElementById("em-current").value || "";
+            const next = String(document.getElementById("em-new").value || "").replace(/\s/g, "").toLowerCase();
+            if (!cur) return myAccountSay("em-msg", "اكتب كلمة السر الحالية الأول.", "#ff6b8a");
+            if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(next)) return myAccountSay("em-msg", "اكتب إيميل صحيح.", "#ff6b8a");
+            if (!confirm("تغيير إيميل الدخول لـ " + next + "؟ من بعدها الدخول هيكون بالإيميل الجديد.")) return;
+            myAccountSay("em-msg", "بنتأكد من كلمة السر الحالية...");
+            if (!(await myAccountReauth(cur, "em-msg"))) return;
+            const { data, error } = await _supabase.auth.updateUser({ email: next });
+            if (error) { myAccountSay("em-msg", "مش قادر أغيّر الإيميل: " + error.message, "#ff6b8a"); return; }
+            const u = data && data.user;
+            if (u && u.new_email) {
+                myAccountSay("em-msg", "اتبعت تأكيد على " + u.new_email + ". لحد ما تتأكد، الدخول لسه بالإيميل القديم (" + (u.email || "") + ").", "#fbbf24");
+            } else {
+                myAccountSay("em-msg", "✅ إيميل الدخول بقى " + ((u && u.email) || next) + ". من دلوقتي الدخول بيه.", "#4ade80");
+                adminToast("✅ إيميل الدخول اتغير");
+            }
+            document.getElementById("em-current").value = "";
+            document.getElementById("em-new").value = "";
+            await renderMyAccount();
+        }
+async function renderDeletedAccounts() {
             const box = document.getElementById('deleted-list-box');
             if (!box) return;
             box.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">جارٍ تحميل الحسابات المحذوفة...</p>';
