@@ -2538,5 +2538,210 @@ async function renderDeletedAccounts() {
 
 </script>
 
+<!-- ===== MA Code panel design v2 (appended overrides) ===== -->
+<style id="ma-v2-style">
+:root{
+  --bg-base:#0b0d12; --surface:#12151d; --surface-hover:#181c26;
+  --primary:#d4af37; --primary-glow:rgba(212,175,55,.35);
+  --accent:#e9c46a; --accent-glow:rgba(233,196,106,.28);
+  --text-main:#f2f4f8; --text-muted:#8b93a7;
+  --border:rgba(255,255,255,.07);
+  --accent-green:#1f9d55; --bright-red:#c0293f;
+}
+body{background:#0b0d12;}
+.ma-head{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#11141b;border-bottom:1px solid var(--border);}
+.ma-head-logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(160deg,#e9c46a,#c9a227);display:flex;align-items:center;justify-content:center;color:#1b1200;font-size:20px;}
+.ma-head-t{flex:1;text-align:right;}
+.ma-head-t b{display:block;font-size:1rem;font-weight:900;}
+.ma-head-t span{font-size:.7rem;color:var(--text-muted);}
+.ma-card{background:#12151d;border:1px solid var(--border);border-radius:18px;padding:14px;margin-bottom:14px;}
+.ma-card-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.ma-avatar{width:46px;height:46px;border-radius:14px;background:linear-gradient(160deg,#e9c46a,#c9a227);color:#1b1200;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:1.1rem;object-fit:cover;}
+.ma-name{flex:1;text-align:right;font-weight:900;font-size:.98rem;line-height:1.7;}
+.ma-badge{display:inline-flex;align-items:center;gap:4px;font-size:.68rem;font-weight:900;padding:2px 8px;border-radius:999px;margin-inline-start:6px;}
+.ma-badge.ok{color:#38bdf8;}
+.ma-badge.adm{background:rgba(233,196,106,.16);color:var(--accent);}
+.ma-badge.warn{background:rgba(192,41,63,.18);color:#ff8095;}
+.ma-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.ma-field{background:#0e1118;border:1px solid var(--border);border-radius:12px;padding:8px 10px;}
+.ma-field .lbl{display:block;font-size:.66rem;color:var(--text-muted);margin-bottom:3px;}
+.ma-field .val{display:block;font-size:.82rem;font-weight:800;word-break:break-word;}
+.ma-orders{display:inline-block;background:rgba(233,196,106,.12);border:1px solid rgba(233,196,106,.35);color:var(--accent);font-weight:900;font-size:.72rem;padding:4px 12px;border-radius:999px;margin-bottom:10px;}
+.ma-note{background:#0e1118;border:1px solid var(--border);border-radius:12px;padding:8px 10px;font-size:.78rem;color:#c7cddb;margin-bottom:10px;}
+.ma-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;border-radius:12px;border:1px solid var(--border);background:#171b24;color:var(--text-main);font-weight:800;font-size:.8rem;padding:0 12px;cursor:pointer;font-family:inherit;}
+.ma-btn.gold{background:linear-gradient(160deg,#e9c46a,#c9a227);color:#1b1200;border:0;}
+.ma-btn.green{background:rgba(31,157,85,.16);border-color:#1f9d55;color:#4ade80;}
+.ma-btn.dark{background:#171b24;}
+.ma-btn.red{background:rgba(192,41,63,.18);border-color:#c0293f;color:#ff8095;}
+.ma-btn.full{width:100%;}
+.ma-btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
+.ma-btn-grid .full{grid-column:1 / -1;}
+.ma-hint{background:rgba(233,196,106,.07);border:1px solid rgba(233,196,106,.3);border-radius:14px;padding:10px 12px;font-size:.78rem;line-height:1.9;color:#d9d2bd;margin-bottom:12px;}
+.ma-bottom-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#11141b;border-top:1px solid var(--border);z-index:900;padding:6px 0 max(6px,env(safe-area-inset-bottom));}
+.ma-bottom-nav button{flex:1;background:transparent;border:0;color:var(--text-muted);font-family:inherit;font-size:.68rem;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0;cursor:pointer;}
+.ma-bottom-nav button i{font-size:1rem;}
+.ma-bottom-nav button.on{color:var(--accent);}
+.ma-group-title{font-size:.7rem;font-weight:900;color:var(--accent);opacity:.85;margin:14px 6px 6px;}
+.drawer-nav-item{border-radius:12px;background:#141821;border:1px solid var(--border);margin-bottom:8px;padding:12px;display:flex;align-items:center;gap:10px;font-weight:800;}
+.drawer-nav-item i{color:var(--accent);}
+.pill-btn{background:#141821;border:1px solid var(--border);border-radius:999px;padding:8px 14px;font-weight:800;color:var(--text-main);}
+.pill-btn.active{background:linear-gradient(160deg,#e9c46a,#c9a227);color:#1b1200;border:0;}
+.btn-action-main{background:linear-gradient(160deg,#e9c46a,#c9a227);color:#1b1200;border:0;border-radius:12px;font-weight:900;}
+.btn-card-action{border-radius:10px;background:#171b24;border:1px solid var(--border);color:var(--text-main);font-weight:800;}
+.status-badge{border-radius:999px;}
+@media (max-width:760px){ body{padding-bottom:70px;} }
+</style>
+<script>
+(function () {
+  function ready(fn){ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
+
+  var GROUPS = [
+    { t: 'المتابعة اليومية', items: [ ['orders-view','fa-receipt','الطلبات والفويسات'], ['notifications-view','fa-bell','الإشعارات'], ['recovery-view','fa-key','طلبات الاسترجاع'] ] },
+    { t: 'العملاء', items: [ ['accounts-view','fa-users','حسابات العملاء'], ['deleted-view','fa-rotate-left','الحسابات المحذوفة'], ['blocked-view','fa-ban','البلوك'], ['age-verify-view','fa-id-card','التأكد من العمر'] ] },
+    { t: 'المحتوى والموقع', items: [ ['team-view','fa-users-rectangle','الفريق'], ['portfolio-view','fa-briefcase','أعمالنا'], ['about-video-view','fa-video','فيديو من نحن'], ['services-view','fa-list-check','الخدمات'], ['reviews-view','fa-star','التقييمات'] ] },
+    { t: 'النظام', items: [ ['analytics-view','fa-chart-line','التحليلات'], ['settings-view','fa-gear','الإعدادات والنسخ'] ] }
+  ];
+
+  function buildDrawer() {
+    var ul = document.querySelector('.drawer-nav-list');
+    if (!ul) return;
+    var html = '';
+    GROUPS.forEach(function (g) {
+      html += '<div class="ma-group-title">' + g.t + '</div>';
+      g.items.forEach(function (it) {
+        html += '<li class="drawer-nav-item" onclick="switchTab(\'' + it[0] + '\'); closeDrawer();"><i class="fa-solid ' + it[1] + '"></i> ' + it[2] + '</li>';
+      });
+    });
+    ul.innerHTML = html;
+  }
+
+  function buildBottomNav() {
+    if (document.querySelector('.ma-bottom-nav')) return;
+    var nav = document.createElement('div');
+    nav.className = 'ma-bottom-nav';
+    var items = [ ['orders-view','fa-receipt','الطلبات'], ['accounts-view','fa-users','العملاء'], ['portfolio-view','fa-images','المحتوى'], ['analytics-view','fa-chart-line','التحليلات'], ['settings-view','fa-gear','الإعدادات'] ];
+    nav.innerHTML = items.map(function (it) {
+      return '<button data-view="' + it[0] + '" onclick="switchTab(\'' + it[0] + '\');"><i class="fa-solid ' + it[1] + '"></i><span>' + it[2] + '</span></button>';
+    }).join('');
+    document.body.appendChild(nav);
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.ma-bottom-nav button') : null;
+      if (!b) return;
+      Array.prototype.forEach.call(document.querySelectorAll('.ma-bottom-nav button'), function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+    });
+  }
+
+  function mergeAccountInto() {
+    /* نقل قسم «حسابي» جوه الإعدادات، وإخفاء التبويب المنفصل */
+    var acc = document.getElementById('myaccount-view');
+    var set = document.getElementById('settings-view');
+    if (!acc || !set || acc.getAttribute('data-moved') === '1') return;
+    while (acc.firstChild) set.appendChild(acc.firstChild);
+    acc.remove();
+    var pill = document.querySelector('.pill-btn[onclick*="myaccount-view"]');
+    if (pill) pill.remove();
+    Array.prototype.forEach.call(document.querySelectorAll('.drawer-nav-item[onclick*="myaccount-view"]'), function (x) { x.remove(); });
+    var sw = null;
+    Array.prototype.forEach.call(document.querySelectorAll('script'), function () {});
+  }
+
+  function headRestyle() {
+    var h = document.querySelector('.main-header') || document.querySelector('header');
+    if (h) h.classList.add('ma-head');
+  }
+
+  ready(function () { buildDrawer(); buildBottomNav(); mergeAccountInto(); headRestyle(); });
+})();
+
+/* ===== card + dialog overrides ===== */
+function maCardHtml(acc, blockedRow) {
+  var joined = acc.created_at ? new Date(acc.created_at).toLocaleString('ar-EG') : '—';
+  var phone = acc.whatsapp || '';
+  var initial = String(acc.name || '؟').trim().charAt(0) || '؟';
+  var avatar = acc.photo_signed || (/^(https?:\/\/|data:)/i.test(String(acc.avatar_url || '')) ? acc.avatar_url : '');
+  var av = avatar ? '<img class="ma-avatar" src="' + escapeHtml(avatar) + '" alt="">' : '<div class="ma-avatar">' + escapeHtml(initial) + '</div>';
+  var badges = '';
+  if (acc.is_admin) badges += '<span class="ma-badge adm">👑 أدمن</span>';
+  if (acc.is_verified) badges += '<span class="ma-badge ok">' + VERIFIED_SVG + ' موثق</span>';
+  if (blockedRow) badges += '<span class="ma-badge warn">🚫 محظور</span>';
+  return '<div class="ma-card">'
+    + '<div class="ma-card-head">' + av + '<div class="ma-name">' + escapeHtml(acc.name || 'بدون اسم') + badges + '</div></div>'
+    + '<div class="ma-grid">'
+    +   '<div class="ma-field"><span class="lbl">واتساب</span><span class="val" dir="ltr">' + escapeHtml(phone || '—') + '</span></div>'
+    +   '<div class="ma-field"><span class="lbl">الإيميل</span><span class="val" dir="ltr">' + escapeHtml(acc.email || '—') + '</span></div>'
+    +   '<div class="ma-field"><span class="lbl">المدينة</span><span class="val">' + escapeHtml(acc.city || '—') + '</span></div>'
+    +   '<div class="ma-field"><span class="lbl">تاريخ التسجيل</span><span class="val">' + escapeHtml(joined) + '</span></div>'
+    + '</div>'
+    + '<div class="ma-orders">طلباته: ' + Number(acc.orders_count || 0) + '</div>'
+    + (acc.bio ? '<div class="ma-note"><strong>نبذة:</strong> ' + escapeHtml(acc.bio) + '</div>' : '')
+    + '<button class="ma-btn gold full" onclick="resetAccountPassword(' + jsSafe(acc.id) + ', ' + jsSafe(acc.name || '') + ', ' + jsSafe(phone) + ')"><i class="fa-solid fa-key"></i> تعيين كلمة مرور مؤقتة</button>'
+    + '<div class="ma-btn-grid">'
+    +   '<button class="ma-btn green" onclick="waOrder(' + jsSafe(phone) + ', \'حساب\')"><i class="fa-brands fa-whatsapp"></i> واتساب</button>'
+    +   '<span>' + waVerifyButton(phone, acc.id) + '</span>'
+    +   '<button class="ma-btn dark" onclick="showAccountOrders(' + jsSafe(phone) + ')"><i class="fa-solid fa-receipt"></i> طلباته</button>'
+    +   '<button class="ma-btn dark" onclick="sendDirectNotificationToAccount(' + jsSafe(phone) + ')"><i class="fa-solid fa-bell"></i> إشعار خاص</button>'
+    +   '<button class="ma-btn dark" onclick="setVerified(' + jsSafe(acc.id) + ', ' + (acc.is_verified ? 'true' : 'false') + ')"><i class="fa-solid fa-circle-check"></i> ' + (acc.is_verified ? 'شيل التوثيق' : 'وثّق') + '</button>'
+    +   (blockedRow
+        ? '<button class="ma-btn dark" onclick="unblockAccount(' + jsSafe(phone) + ')"><i class="fa-solid fa-unlock"></i> إلغاء الحظر</button>'
+        : '<button class="ma-btn red" onclick="blockAccount(' + jsSafe(phone) + ')"><i class="fa-solid fa-ban"></i> حظر</button>')
+    +   '<button class="ma-btn red full" onclick="deleteAccount(' + jsSafe(phone) + ', ' + jsSafe(acc.name || '') + ', ' + jsSafe(acc.id) + ')"><i class="fa-solid fa-trash"></i> حذف</button>'
+    + '</div></div>';
+}
+
+applyAccountsFilter = function () {
+  var container = document.getElementById('accounts-container');
+  if (!container) return;
+  var q = (document.getElementById('account-search-input') ? document.getElementById('account-search-input').value : '').trim().toLowerCase();
+  var rows = accountsCache.slice();
+  if (q) rows = rows.filter(function (a) { return [a.name, a.whatsapp, a.city, a.email].some(function (v) { return String(v || '').toLowerCase().indexOf(q) > -1; }); });
+  var counter = document.getElementById('accounts-count');
+  if (counter) counter.textContent = '(' + rows.length + ' من ' + accountsCache.length + ')';
+  if (!rows.length) {
+    container.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:30px;">' + (accountsCache.length ? 'مفيش حساب مطابق للبحث' : 'لسه مفيش حسابات عملاء. أول ما حد يعمل حساب على الموقع هيظهر هنا لوحده.') + '</div>';
+    return;
+  }
+  container.innerHTML = rows.map(function (acc) {
+    var d = phoneDigits(acc.whatsapp);
+    var blockedRow = d ? blockedCache.find(function (b) { return phoneDigits(b.phone) === d; }) : null;
+    return maCardHtml(acc, blockedRow);
+  }).join('');
+};
+
+showTempPassword = function (pass, label) {
+  var old = document.getElementById('temp-pass-modal');
+  if (old) old.remove();
+  var msg = 'أهلاً ' + (label || '') + '، دي كلمة مرور مؤقتة لحسابك على MA Code:\n' + pass + '\nادخل بيها من الموقع وغيّرها فوراً من الإعدادات.\nلو مش انت اللي طلبت التغيير، كلّمنا على طول.';
+  var digits = String(label || '').replace(/[^0-9]/g, '');
+  var intl = digits.length === 11 && digits.charAt(0) === '0' ? '20' + digits.slice(1) : digits;
+  var wa = intl ? ('https://wa.me/' + intl + '?text=' + encodeURIComponent(msg)) : '';
+  var div = document.createElement('div');
+  div.id = 'temp-pass-modal';
+  div.style.cssText = 'position:fixed;inset:0;background:rgba(5,6,9,.92);z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;';
+  div.innerHTML = '<div style="background:#12151d;border:1px solid rgba(233,196,106,.35);border-radius:20px;padding:18px;max-width:400px;width:100%;text-align:center;">'
+    + '<div style="width:56px;height:56px;margin:0 auto 10px;border-radius:16px;background:linear-gradient(160deg,#e9c46a,#c9a227);display:flex;align-items:center;justify-content:center;color:#1b1200;font-size:22px;"><i class="fa-solid fa-key"></i></div>'
+    + '<h3 style="font-weight:900;margin-bottom:4px;">باسورد مؤقت</h3>'
+    + '<p style="color:var(--text-muted);font-size:.8rem;margin-bottom:12px;">' + escapeHtml(label || '') + '</p>'
+    + '<div style="font-family:monospace;font-size:1.6rem;font-weight:900;letter-spacing:3px;color:var(--accent);background:#0e1118;border:1px dashed rgba(233,196,106,.45);border-radius:14px;padding:14px;margin-bottom:12px;" dir="ltr">' + escapeHtml(pass) + '</div>'
+    + '<div class="ma-hint" style="text-align:right;">⚠️ الباسورد ده بيتعرض <b>مرة واحدة بس</b>، ومش متخزن في التطبيق ولا في قاعدة البيانات. لو قفلت الرسالة، اعمل إعادة تعيين تانية.</div>'
+    + '<div style="background:#0e1118;border:1px solid var(--border);border-radius:14px;padding:10px;font-size:.8rem;line-height:1.9;text-align:right;margin-bottom:12px;white-space:pre-wrap;">' + escapeHtml(msg) + '</div>'
+    + '<button class="ma-btn gold full" id="tp-copy-pass"><i class="fa-solid fa-copy"></i> نسخ الباسورد</button>'
+    + '<div style="height:8px"></div>'
+    + '<button class="ma-btn dark full" id="tp-copy-msg"><i class="fa-solid fa-comment"></i> نسخ الرسالة كاملة</button>'
+    + '<div style="height:8px"></div>'
+    + (wa ? '<a class="ma-btn green full" href="' + wa + '" target="_blank" rel="noopener" style="text-decoration:none;"><i class="fa-brands fa-whatsapp"></i> إرسالها على واتساب</a><div style="height:8px"></div>' : '')
+    + '<button class="ma-btn dark full" id="tp-close">إغلاق</button>'
+    + '</div>';
+  document.body.appendChild(div);
+  document.getElementById('tp-copy-pass').onclick = async function () {
+    try { await navigator.clipboard.writeText(pass); adminToast('📋 تم نسخ الباسورد'); } catch (e) { adminToast('مش قادر أنسخ'); }
+  };
+  document.getElementById('tp-copy-msg').onclick = async function () {
+    try { await navigator.clipboard.writeText(msg); adminToast('📋 تم نسخ الرسالة'); } catch (e) { adminToast('مش قادر أنسخ'); }
+  };
+  document.getElementById('tp-close').onclick = function () { div.remove(); };
+};
+</script>
+
 </body>
 </html>
