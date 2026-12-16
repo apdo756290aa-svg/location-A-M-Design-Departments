@@ -1635,7 +1635,7 @@
                 const blockedRow = accDigits ? blockedCache.find(b => phoneDigits(b.phone) === accDigits) : null;
                 const isAdminAcc = !!acc.is_admin;
                 const avatar = acc.photo_signed || (/^(https?:\/\/|data:)/i.test(String(acc.avatar_url || '')) ? acc.avatar_url : '');
-                const avatarHtml = avatar ? `${avatarHtml}` : `<div class="avatar-fallback">${escapeHtml(String(acc.name || '؟').trim().charAt(0))}</div>`;
+                const avatarHtml = avatar ? `<img class="client-avatar" src="${escapeHtml(avatar)}" alt="">` : `<div class="avatar-fallback">${escapeHtml(String(acc.name || '؟').trim().charAt(0))}</div>`;
                 const phone = acc.whatsapp || '';
                 return `
                 <div class="account-card">
@@ -1647,7 +1647,7 @@
                             <div class="kv"><span>الإيميل</span><b dir="ltr" style="font-size:.78rem;">${escapeHtml(acc.email || '—')}</b></div>
                             <div class="kv"><span>المدينة</span><b>${escapeHtml(acc.city || '—')}</b></div>
                             <div class="kv"><span>تاريخ التسجيل</span><b>${escapeHtml(joined)}</b></div>
-                        </div></div>
+                        </div>
                     </div>
                     <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
                         <span class="status-badge status-working">طلباته: ${acc.orders_count}</span>
